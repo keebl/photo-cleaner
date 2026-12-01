@@ -48,7 +48,9 @@ Last updated: 2026-12-01
    stay Guus's clicks. `screenshots/nl/` waits for the nl-NL translation.
 1. Play review approved and Pro step 8 passed (2026-11-25). Signed bundle 1.0 (3) built on
    2026-12-01 by Claude in the Terminal panel (lintRelease + bundleRelease green, `jarsigner -verify`
-   ok, 8.7 MB); next: Guus uploads it as a new release in closed test "Alpha".
+   ok, 8.7 MB); Guus uploaded it to closed test "Alpha" on 2026-12-01: release 3 (1.0) is in
+   Google's review ("Wordt beoordeeld", 178 countries); 2 (1.0) stays available meanwhile.
+   Next: once approved, check it on a tester phone, then promote to production (an ask).
    Still open in the Console: nl-NL listing translation (`store/play/listing.md`,
    `screenshots/nl/`), DSA trader status.
    Before production: Guus builds the signed bundle 1.0 (3) (versionCode 3 on `main`) in his
