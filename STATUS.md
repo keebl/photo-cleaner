@@ -76,8 +76,9 @@ Last updated: 2026-12-01
    2026-11-25), covered only by the `FakeBilling` tests. The remaining checks passed too
    (Guus via mission control, 2026-11-25): price shown, cancel, declined card,
    acknowledgement after 10 minutes, offline start, buy again. Result: Pro step 8 passed.
-4. Pro step 9: iOS StoreKit 2 round (`specs/pro-unlock.md`); decide first whether the NAS
-   source is free or Pro on iOS (Open questions).
+4. Pro step 9: iOS StoreKit 2 round (`specs/pro-unlock.md`). NAS decided 2026-12-01: free on
+   both platforms, with the same free-tier limits as the phone library (today only, photos,
+   deck); Android already gates it that way, but no test covers NAS + free yet.
 5. Guus: try the Android NAS source on a phone against the real NAS (Synology), incl. a
    `.local` name, a large folder and HEIC/RAW files; decide the Play data-safety answer for
    NAS traffic (`docs/PLAYSTORE.md`).
@@ -109,6 +110,7 @@ Last updated: 2026-12-01
    except to the user's NAS".
 
 ## Recent decisions
+- 2026-12-01 — NAS source is free on iOS and Android, under the same free-tier limits as the phone library (`specs/pro-unlock.md` Open questions)
 - 2026-11-25 — Pro: AC 15 (refund with revoke locks Pro) not tested against Play; `FakeBilling` tests suffice (Guus)
 - 2026-11-15 — Android Pro: `ACCESS_NETWORK_STATE` stays removed with Play Billing; its usage logger then drops its events (spec Plan, step 1 finding)
 - 2026-11-11 — Monetization: one-time €4.99 "PhotoCleaner Pro", today's "Op deze dag" stays free (`specs/pro-unlock.md`; on `main` since 2026-11-15)

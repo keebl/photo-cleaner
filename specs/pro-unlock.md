@@ -148,7 +148,10 @@ NL and EN strings.
   Data safety) or another approach.
 - Exact Play Data safety answer for an app with in-app purchases but no developer-side
   collection (checked in the Console in Plan step 7).
-- iOS round: is the NAS (SMB) source free or Pro? Decide before Plan step 9.
+- iOS round: is the NAS (SMB) source free or Pro? Decided 2026-12-01 (Guus): linking and using a
+  NAS is free on both platforms, but the free tier limits apply to it exactly as to the phone
+  library: "Op deze dag" for today, photos only, as a deck. Android already does this
+  (`ProGate.effectiveSettings` ignores the source); iOS must match in step 9.
 
 ## Plan (added before building)
 Progress (2026-11-15): Android steps 1–7 built on branch `claude/busy-cori-55da63`. Step 1's
