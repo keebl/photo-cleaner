@@ -60,8 +60,9 @@ in `android/` (`specs/android-app.md`, ADR-0005).
   test target and CI). A local copy in `xcuserdata/` can show up as a second scheme: delete the local one.
 - `PhotoCleanerTests` was added to `project.pbxproj` by hand (IDs `AA…0101`–`AA…010B`); prefer Xcode or
   XcodeGen for further target changes.
-- Existing code does not pass `swiftformat` yet (30/33 files). Run `swiftformat PhotoCleaner`
-  once as its own commit before relying on the format hook.
+- `swiftformat PhotoCleaner` cannot write files inside Claude's Bash sandbox ("Failed to write
+  file"); format per file through stdin instead: `swiftformat stdin --stdinpath <f> < <f>`, then
+  write the output back (2026-12-01, PR 23).
 - Left screen edge reserves touches ~2s for the iOS back-gesture ("system gesture gate"
   log is benign). Keep tap targets away from the left edge in review views.
 - Android: `compileSdk` is 37 because current AndroidX/Compose releases require it;

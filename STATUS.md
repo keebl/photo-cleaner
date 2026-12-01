@@ -83,7 +83,8 @@ Last updated: 2026-12-01
    NAS traffic (`docs/PLAYSTORE.md`).
 6. Test the Android app on a physical phone (so far emulator only, API 36): partial access,
    system trash dialog, reminder timing, video playback.
-7. iOS: run `swiftformat PhotoCleaner` once as its own commit (scheme shared and CI added 2026-11-14).
+7. Done 2026-12-01: `swiftformat PhotoCleaner` applied as its own change (PR 23, squash-merged;
+   lint 0/33, 11 iOS tests and CI green). The format hook can be relied on now.
 
 ## Blocked / open questions
 - README's architecture section names `NASFolderSource`, but the code implements `SMBSource`.
