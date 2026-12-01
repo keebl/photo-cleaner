@@ -1,5 +1,5 @@
-import UIKit
 import AVFoundation
+import UIKit
 
 extension Notification.Name {
     /// Wordt gepost als de onderliggende fotobibliotheek verandert.

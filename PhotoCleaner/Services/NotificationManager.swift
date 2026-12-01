@@ -1,5 +1,5 @@
-import UserNotifications
 import SwiftUI
+import UserNotifications
 
 /// Regelt de dagelijkse lokale "Op deze dag"-herinnering.
 ///

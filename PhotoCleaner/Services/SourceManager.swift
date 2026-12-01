@@ -12,10 +12,14 @@ final class SourceManager: ObservableObject {
     let smb = SMBSource()
 
     /// De op dit moment actieve bron.
-    var source: PhotoSource { kind == .nas ? smb : iphone }
+    var source: PhotoSource {
+        kind == .nas ? smb : iphone
+    }
 
     /// Of er al een NAS is ingesteld.
-    var hasSMB: Bool { smb.isConfigured }
+    var hasSMB: Bool {
+        smb.isConfigured
+    }
 
     init() {
         let raw = UserDefaults.standard.string(forKey: "sourceKind")
@@ -25,7 +29,7 @@ final class SourceManager: ObservableObject {
         smbName = smb.credentials?.displayName
 
         // NAS gekozen maar niet (meer) ingesteld? Val terug op de iPhone.
-        if kind == .nas && !smb.isConfigured {
+        if kind == .nas, !smb.isConfigured {
             kind = .iphone
         }
     }
@@ -33,7 +37,9 @@ final class SourceManager: ObservableObject {
     func select(_ kind: SourceKind) {
         guard kind != self.kind else { return }
         // Naar NAS wisselen kan alleen als die is ingesteld.
-        if kind == .nas && !smb.isConfigured { return }
+        if kind == .nas, !smb.isConfigured {
+            return
+        }
         self.kind = kind
         UserDefaults.standard.set(kind.rawValue, forKey: "sourceKind")
     }

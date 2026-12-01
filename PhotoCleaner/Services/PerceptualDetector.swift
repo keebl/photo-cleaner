@@ -13,25 +13,31 @@ enum PerceptualDetector {
         guard n > 1 else { return [] }
 
         // Union-find om lijkende foto's in dezelfde groep te clusteren.
-        var parent = Array(0..<n)
+        var parent = Array(0 ..< n)
         func find(_ x: Int) -> Int {
             var root = x
-            while parent[root] != root { parent[root] = parent[parent[root]]; root = parent[root] }
+            while parent[root] != root {
+                parent[root] = parent[parent[root]]; root = parent[root]
+            }
             return root
         }
         func union(_ a: Int, _ b: Int) {
             let ra = find(a), rb = find(b)
-            if ra != rb { parent[ra] = rb }
+            if ra != rb {
+                parent[ra] = rb
+            }
         }
 
-        for i in 0..<n {
-            for j in (i + 1)..<n where hamming(items[i].hash, items[j].hash) <= maxDistance {
+        for i in 0 ..< n {
+            for j in (i + 1) ..< n where hamming(items[i].hash, items[j].hash) <= maxDistance {
                 union(i, j)
             }
         }
 
         var buckets: [Int: [PhotoAsset]] = [:]
-        for i in 0..<n { buckets[find(i), default: []].append(items[i].asset) }
+        for i in 0 ..< n {
+            buckets[find(i), default: []].append(items[i].asset)
+        }
 
         return buckets.values
             .filter { $0.count > 1 }

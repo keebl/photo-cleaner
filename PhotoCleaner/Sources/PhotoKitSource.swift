@@ -1,7 +1,7 @@
+import AVFoundation
+import CoreImage
 import Photos
 import UIKit
-import CoreImage
-import AVFoundation
 import UniformTypeIdentifiers
 
 /// `PhotoSource`-implementatie bovenop Apple's PhotoKit (de iPhone-bibliotheek).
@@ -45,7 +45,7 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
     /// Automatisch verversen wanneer de bibliotheek wijzigt. Grote iCloud-
     /// bibliotheken sturen veel wijzigingen kort na elkaar; we voegen die samen
     /// (debounce) zodat de UI niet blijft herladen/knipperen.
-    func photoLibraryDidChange(_ changeInstance: PHChange) {
+    func photoLibraryDidChange(_: PHChange) {
         invalidateCache()
         DispatchQueue.main.async {
             self.pendingChangeNotify?.cancel()
@@ -60,7 +60,9 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
     // MARK: - Ophalen
 
     func fetchAllPhotos() async -> [PhotoAsset] {
-        if let cached = stateLock.withLock({ cachedAll }) { return cached }
+        if let cached = stateLock.withLock({ cachedAll }) {
+            return cached
+        }
 
         // Enumereren gebeurt BUITEN de lock (kan traag zijn bij grote
         // bibliotheken); we bouwen lokaal op en mergen daarna onder de lock.
@@ -74,7 +76,9 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
         let (assets, index) = mapAndIndex(PHAsset.fetchAssets(with: options), selfieIDs: selfieIDs)
 
         stateLock.withLock {
-            for (key, value) in index { assetIndex[key] = value }
+            for (key, value) in index {
+                assetIndex[key] = value
+            }
             cachedAll = assets
         }
         return assets
@@ -84,7 +88,8 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
     /// geen foto-subtype, dus die halen we uit dat album.
     private func selfieIdentifiers() -> Set<String> {
         let collections = PHAssetCollection.fetchAssetCollections(
-            with: .smartAlbum, subtype: .smartAlbumSelfPortraits, options: nil)
+            with: .smartAlbum, subtype: .smartAlbumSelfPortraits, options: nil
+        )
         var ids = Set<String>()
         collections.enumerateObjects { collection, _, _ in
             PHAsset.fetchAssets(in: collection, options: nil).enumerateObjects { asset, _, _ in
@@ -98,7 +103,9 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
         guard !ids.isEmpty else { return [] }
         let (assets, index) = mapAndIndex(PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil))
         stateLock.withLock {
-            for (key, value) in index { assetIndex[key] = value }
+            for (key, value) in index {
+                assetIndex[key] = value
+            }
         }
         return assets
     }
@@ -160,7 +167,9 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
     }
 
     func loadThumbnail(for asset: PhotoAsset, targetSize: CGSize) async -> UIImage? {
-        if let cached = cachedThumbnail(for: asset, targetSize: targetSize) { return cached }
+        if let cached = cachedThumbnail(for: asset, targetSize: targetSize) {
+            return cached
+        }
         guard let phAsset = phAsset(for: asset.id) else { return nil }
         let options = Self.displayOptions()
 
@@ -231,7 +240,9 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
     /// Haalt een `CGImage` uit een UIImage, ook als die door `fastFormat`
     /// CIImage-backed is (dan is `.cgImage` nil).
     private static func cgImage(from image: UIImage) -> CGImage? {
-        if let cg = image.cgImage { return cg }
+        if let cg = image.cgImage {
+            return cg
+        }
         if let ci = image.ciImage {
             return ciContext.createCGImage(ci, from: ci.extent)
         }
@@ -259,8 +270,8 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
 
         var hash: UInt64 = 0
         var bit: UInt64 = 0
-        for row in 0..<height {
-            for col in 0..<(width - 1) {
+        for row in 0 ..< height {
+            for col in 0 ..< (width - 1) {
                 if pixels[row * width + col] > pixels[row * width + col + 1] {
                     hash |= (1 << bit)
                 }
@@ -301,7 +312,8 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
 
     /// Bouwt (buiten de lock) een lijst PhotoAssets + een lokale index op.
     private func mapAndIndex(_ result: PHFetchResult<PHAsset>,
-                             selfieIDs: Set<String> = []) -> (assets: [PhotoAsset], index: [String: PHAsset]) {
+                             selfieIDs: Set<String> = []) -> (assets: [PhotoAsset], index: [String: PHAsset])
+    {
         var assets: [PhotoAsset] = []
         var index: [String: PHAsset] = [:]
         assets.reserveCapacity(result.count)
@@ -316,10 +328,18 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
     /// trage `PHAssetResource`-call en berekenen we daarom lui via `byteSizes(for:)`.
     private func map(_ phAsset: PHAsset, selfieIDs: Set<String> = []) -> PhotoAsset {
         var categories: Set<PhotoCategory> = []
-        if phAsset.mediaSubtypes.contains(.photoScreenshot) { categories.insert(.screenshot) }
-        if phAsset.mediaSubtypes.contains(.photoPanorama) { categories.insert(.panorama) }
-        if phAsset.isFavorite { categories.insert(.favorite) }
-        if selfieIDs.contains(phAsset.localIdentifier) { categories.insert(.selfie) }
+        if phAsset.mediaSubtypes.contains(.photoScreenshot) {
+            categories.insert(.screenshot)
+        }
+        if phAsset.mediaSubtypes.contains(.photoPanorama) {
+            categories.insert(.panorama)
+        }
+        if phAsset.isFavorite {
+            categories.insert(.favorite)
+        }
+        if selfieIDs.contains(phAsset.localIdentifier) {
+            categories.insert(.selfie)
+        }
 
         return PhotoAsset(
             id: phAsset.localIdentifier,
@@ -344,7 +364,9 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
         return await withCheckedContinuation { continuation in
             var resumed = false
             PHImageManager.default().requestPlayerItem(forVideo: phAsset, options: options) { item, _ in
-                if !resumed { resumed = true; continuation.resume(returning: item) }
+                if !resumed {
+                    resumed = true; continuation.resume(returning: item)
+                }
             }
         }
     }
@@ -404,23 +426,33 @@ private final class RequestBox {
     private var cancelled = false
     private var finished = false
 
-    init(manager: PHImageManager) { self.manager = manager }
+    init(manager: PHImageManager) {
+        self.manager = manager
+    }
 
     func store(_ id: PHImageRequestID) {
         lock.lock(); defer { lock.unlock() }
-        if cancelled { manager.cancelImageRequest(id) } else { requestID = id }
+        if cancelled {
+            manager.cancelImageRequest(id)
+        } else {
+            requestID = id
+        }
     }
 
     func cancel() {
         lock.lock(); defer { lock.unlock() }
         cancelled = true
-        if let requestID { manager.cancelImageRequest(requestID) }
+        if let requestID {
+            manager.cancelImageRequest(requestID)
+        }
     }
 
     /// Voert de resume precies één keer uit.
     func finish(_ resume: () -> Void) {
         lock.lock()
-        if finished { lock.unlock(); return }
+        if finished {
+            lock.unlock(); return
+        }
         finished = true
         lock.unlock()
         resume()

@@ -2,9 +2,9 @@ import Foundation
 
 /// Eén foto die de gebruiker heeft weggetikt en die in de retentieperiode zit.
 struct TrashItem: Codable, Identifiable {
-    let id: String          // PhotoAsset.id
+    let id: String // PhotoAsset.id
     let markedDate: Date
-    var reason: String      // bijv. "Dubbel" of "Op deze dag"
+    var reason: String // bijv. "Dubbel" of "Op deze dag"
 }
 
 /// Eigen prullenbak met retentie: foto's blijven eerst in de bibliotheek maar

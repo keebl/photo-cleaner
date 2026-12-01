@@ -45,7 +45,9 @@ struct PhotoAsset: Identifiable, Hashable, Codable {
         pixelWidth * pixelHeight
     }
 
-    var isVideo: Bool { kind == .video }
+    var isVideo: Bool {
+        kind == .video
+    }
 
     /// Korte, leesbare opnamedatum, bijv. "12 aug 2021" (nil als onbekend).
     var dateText: String? {

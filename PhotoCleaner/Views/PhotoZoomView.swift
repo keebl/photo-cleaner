@@ -24,7 +24,9 @@ struct PhotoZoomView: View {
     private let swipeThreshold: CGFloat = 90
 
     /// Vegen om te beslissen kan alleen op normale grootte en als er acties zijn.
-    private var canDecide: Bool { (onKeep != nil || onDiscard != nil) && scale == 1 && !committing }
+    private var canDecide: Bool {
+        (onKeep != nil || onDiscard != nil) && scale == 1 && !committing
+    }
 
     private var imageOffset: CGSize {
         scale > 1 ? offset : CGSize(width: swipe.width, height: 0)
@@ -48,12 +50,16 @@ struct PhotoZoomView: View {
                 ProgressView().tint(.white)
             }
 
-            if scale == 1 { feedback }
+            if scale == 1 {
+                feedback
+            }
 
             VStack {
                 topBar
                 Spacer()
-                if canDecide { legend }
+                if canDecide {
+                    legend
+                }
             }
         }
         .task {
@@ -122,7 +128,9 @@ struct PhotoZoomView: View {
             .updating($pinch) { value, state, _ in state = value }
             .onEnded { value in
                 scale = min(max(scale * value, 1), maxScale)
-                if scale == 1 { withAnimation(.spring) { offset = .zero; lastOffset = .zero } }
+                if scale == 1 {
+                    withAnimation(.spring) { offset = .zero; lastOffset = .zero }
+                }
             }
     }
 
@@ -153,10 +161,18 @@ struct PhotoZoomView: View {
 
     private func commit(keep: Bool) {
         committing = true
-        if keep { Haptics.tap() } else { Haptics.warning() }
+        if keep {
+            Haptics.tap()
+        } else {
+            Haptics.warning()
+        }
         withAnimation(.easeOut(duration: 0.25)) { swipe.width = keep ? 700 : -700 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
-            if keep { onKeep?() } else { onDiscard?() }
+            if keep {
+                onKeep?()
+            } else {
+                onDiscard?()
+            }
             dismiss()
         }
     }

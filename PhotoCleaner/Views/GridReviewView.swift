@@ -152,7 +152,9 @@ struct GridReviewView: View {
         .accessibilityLabel(isSelected ? "Geselecteerd, tik om te annuleren" : "Selecteer")
     }
 
-    private func allSelected(_ q: [PhotoAsset]) -> Bool { !q.isEmpty && selected.count == q.count }
+    private func allSelected(_ q: [PhotoAsset]) -> Bool {
+        !q.isEmpty && selected.count == q.count
+    }
 
     private func actionBar(_ q: [PhotoAsset]) -> some View {
         let isAllSelected = allSelected(q)
@@ -215,8 +217,11 @@ struct GridReviewView: View {
         Haptics.tap()
         let q = queue
         withAnimation {
-            if allSelected(q) { selected.removeAll() }
-            else { selected = Set(q.map(\.id)) }
+            if allSelected(q) {
+                selected.removeAll()
+            } else {
+                selected = Set(q.map(\.id))
+            }
         }
     }
 
@@ -231,19 +236,28 @@ struct GridReviewView: View {
 
     private func toggle(_ asset: PhotoAsset) {
         Haptics.tap()
-        if selected.contains(asset.id) { selected.remove(asset.id) }
-        else { selected.insert(asset.id) }
+        if selected.contains(asset.id) {
+            selected.remove(asset.id)
+        } else {
+            selected.insert(asset.id)
+        }
     }
 
     private func inspect(_ asset: PhotoAsset) {
-        if asset.isVideo { playing = asset } else { inspecting = asset }
+        if asset.isVideo {
+            playing = asset
+        } else {
+            inspecting = asset
+        }
     }
 
     private func deleteSelected() {
         Haptics.warning()
         let toDelete = queue.filter { selected.contains($0.id) }
         withAnimation {
-            for asset in toDelete { trash.mark(asset, reason: reason) }
+            for asset in toDelete {
+                trash.mark(asset, reason: reason)
+            }
             lastAction = toDelete.map { ($0.id, false) }
             selected.removeAll()
         }
@@ -253,7 +267,9 @@ struct GridReviewView: View {
         Haptics.tap()
         let toKeep = queue.filter { selected.contains($0.id) }
         withAnimation {
-            for asset in toKeep { keep.keep(asset.id) }
+            for asset in toKeep {
+                keep.keep(asset.id)
+            }
             lastAction = toKeep.map { ($0.id, true) }
             selected.removeAll()
         }
@@ -271,7 +287,11 @@ struct GridReviewView: View {
         Haptics.tap()
         withAnimation {
             for item in lastAction {
-                if item.kept { keep.unkeep(item.id) } else { trash.restore(item.id) }
+                if item.kept {
+                    keep.unkeep(item.id)
+                } else {
+                    trash.restore(item.id)
+                }
             }
             lastAction = []
         }
