@@ -24,8 +24,7 @@ struct SMBCredentials: Codable, Equatable {
 
     /// Genormaliseerd pad binnen de share waar we beginnen met zoeken.
     var normalizedFolder: String {
-        let trimmed = folder.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
-        return trimmed
+        return folder.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
     }
 
     /// Korte omschrijving voor in de UI, bijv. "photo op 192.168.1.10".

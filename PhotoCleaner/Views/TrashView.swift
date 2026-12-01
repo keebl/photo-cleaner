@@ -83,7 +83,11 @@ struct TrashView: View {
             }
             .alert("Er ging iets mis", isPresented: Binding(
                 get: { vm.errorMessage != nil },
-                set: { if !$0 { vm.errorMessage = nil } }
+                set: {
+                    if !$0 {
+                        vm.errorMessage = nil
+                    }
+                }
             )) {
                 Button("OK", role: .cancel) {}
             } message: {

@@ -14,7 +14,7 @@ struct RootView: View {
                 PermissionGateView()
             } else {
                 MainTabs(source: sources.source)
-                    .id(sources.kind)   // wissel van bron = verse view models
+                    .id(sources.kind) // wissel van bron = verse view models
             }
         }
         .fullScreenCover(isPresented: Binding(get: { !didOnboard }, set: { didOnboard = !$0 })) {

@@ -5,7 +5,7 @@ import SwiftUI
 struct PhotoThumbnail: View {
     let asset: PhotoAsset
     let source: PhotoSource
-    var targetSize: CGSize = CGSize(width: 400, height: 400)
+    var targetSize: CGSize = .init(width: 400, height: 400)
     /// `.fill` (bijsnijden om te vullen) voor tegels; `.fit` (hele foto tonen)
     /// voor de grote weergave.
     var contentMode: ContentMode = .fill
@@ -15,7 +15,8 @@ struct PhotoThumbnail: View {
 
     init(asset: PhotoAsset, source: PhotoSource,
          targetSize: CGSize = CGSize(width: 400, height: 400),
-         contentMode: ContentMode = .fill) {
+         contentMode: ContentMode = .fill)
+    {
         self.asset = asset
         self.source = source
         self.targetSize = targetSize

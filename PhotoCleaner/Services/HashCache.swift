@@ -8,7 +8,7 @@ import Foundation
 final class HashCache {
     private struct Entry: Codable {
         let hash: UInt64
-        let mod: Double   // modificationDate als timestamp (0 = onbekend)
+        let mod: Double // modificationDate als timestamp (0 = onbekend)
     }
 
     private let url: URL
@@ -20,7 +20,8 @@ final class HashCache {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         url = dir.appendingPathComponent(filename)
         if let data = try? Data(contentsOf: url),
-           let decoded = try? JSONDecoder().decode([String: Entry].self, from: data) {
+           let decoded = try? JSONDecoder().decode([String: Entry].self, from: data)
+        {
             entries = decoded
         } else {
             entries = [:]
@@ -31,7 +32,9 @@ final class HashCache {
         lock.lock(); defer { lock.unlock() }
         guard let entry = entries[id] else { return nil }
         // Foto bewerkt sinds we hashten? Dan opnieuw berekenen.
-        if let mod = modifiedAt, abs(mod.timeIntervalSince1970 - entry.mod) > 1 { return nil }
+        if let mod = modifiedAt, abs(mod.timeIntervalSince1970 - entry.mod) > 1 {
+            return nil
+        }
         return entry.hash
     }
 

@@ -135,7 +135,7 @@ struct SettingsView: View {
     }
 
     private func selectSource(_ kind: SourceKind) {
-        if kind == .nas && !sources.hasSMB {
+        if kind == .nas, !sources.hasSMB {
             showSMBConnect = true
         } else {
             sources.select(kind)

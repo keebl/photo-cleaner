@@ -3,18 +3,22 @@ import SwiftUI
 /// Primaire keuze: wat voor media (of duplicaten).
 enum MediaTab: String, CaseIterable, Identifiable {
     case photos, videos, duplicates
-    var id: String { rawValue }
+    var id: String {
+        rawValue
+    }
+
     var label: String {
         switch self {
-        case .photos:     return "Foto's"
-        case .videos:     return "Filmpjes"
+        case .photos: return "Foto's"
+        case .videos: return "Filmpjes"
         case .duplicates: return "Dubbelen"
         }
     }
+
     var systemImage: String {
         switch self {
-        case .photos:     return "photo"
-        case .videos:     return "video"
+        case .photos: return "photo"
+        case .videos: return "video"
         case .duplicates: return "square.on.square"
         }
     }
@@ -24,29 +28,37 @@ enum MediaTab: String, CaseIterable, Identifiable {
 /// dag/maand/jaar — in één keuze.
 enum Browse: String, CaseIterable, Identifiable {
     case random, day, month, year
-    var id: String { rawValue }
+    var id: String {
+        rawValue
+    }
+
     var label: String {
         switch self {
         case .random: return "Random"
-        case .day:    return "Dag"
-        case .month:  return "Maand"
-        case .year:   return "Jaar"
+        case .day: return "Dag"
+        case .month: return "Maand"
+        case .year: return "Jaar"
         }
     }
-    var isRandom: Bool { self == .random }
+
+    var isRandom: Bool {
+        self == .random
+    }
+
     var systemImage: String {
         switch self {
         case .random: return "shuffle"
-        case .day:    return "calendar"
-        case .month:  return "calendar"
-        case .year:   return "calendar"
+        case .day: return "calendar"
+        case .month: return "calendar"
+        case .year: return "calendar"
         }
     }
+
     var component: Calendar.Component {
         switch self {
         case .day, .random: return .day
-        case .month:        return .month
-        case .year:         return .year
+        case .month: return .month
+        case .year: return .year
         }
     }
 }
@@ -55,33 +67,38 @@ enum Browse: String, CaseIterable, Identifiable {
 /// iOS-categorie zoals screenshots of favorieten.
 enum CategoryFilter: String, CaseIterable, Identifiable {
     case all, screenshots, selfies, favorites, panoramas
-    var id: String { rawValue }
+    var id: String {
+        rawValue
+    }
+
     var label: String {
         switch self {
-        case .all:         return "Alle"
+        case .all: return "Alle"
         case .screenshots: return "Screenshots"
-        case .selfies:     return "Selfies"
-        case .favorites:   return "Favorieten"
-        case .panoramas:   return "Panorama's"
+        case .selfies: return "Selfies"
+        case .favorites: return "Favorieten"
+        case .panoramas: return "Panorama's"
         }
     }
+
     var systemImage: String {
         switch self {
-        case .all:         return "square.grid.2x2"
+        case .all: return "square.grid.2x2"
         case .screenshots: return "camera.viewfinder"
-        case .selfies:     return "person.crop.square"
-        case .favorites:   return "heart"
-        case .panoramas:   return "pano"
+        case .selfies: return "person.crop.square"
+        case .favorites: return "heart"
+        case .panoramas: return "pano"
         }
     }
+
     /// De onderliggende foto-eigenschap; `nil` = geen filter (alle).
     var category: PhotoCategory? {
         switch self {
-        case .all:         return nil
+        case .all: return nil
         case .screenshots: return .screenshot
-        case .selfies:     return .selfie
-        case .favorites:   return .favorite
-        case .panoramas:   return .panorama
+        case .selfies: return .selfie
+        case .favorites: return .favorite
+        case .panoramas: return .panorama
         }
     }
 }
@@ -92,15 +109,22 @@ final class MediaViewModel: ObservableObject {
     @Published private(set) var hasLoaded = false
 
     let source: PhotoSource
-    init(source: PhotoSource) { self.source = source }
+    init(source: PhotoSource) {
+        self.source = source
+    }
 
     func load() async {
         assets = await source.fetchAllPhotos()
         hasLoaded = true
     }
 
-    var photos: [PhotoAsset] { assets.filter { $0.kind == .photo } }
-    var videos: [PhotoAsset] { assets.filter { $0.kind == .video } }
+    var photos: [PhotoAsset] {
+        assets.filter { $0.kind == .photo }
+    }
+
+    var videos: [PhotoAsset] {
+        assets.filter { $0.kind == .video }
+    }
 }
 
 /// Het hoofd-tabblad. Bron + teller staan in de navigatiebalk; daaronder een
@@ -135,14 +159,17 @@ struct MediaView: View {
         get { MediaTab(rawValue: tabRaw) ?? .photos }
         nonmutating set { tabRaw = newValue.rawValue }
     }
+
     private var browse: Browse {
         get { Browse(rawValue: browseRaw) ?? .day }
         nonmutating set { browseRaw = newValue.rawValue }
     }
+
     private var category: CategoryFilter {
         get { CategoryFilter(rawValue: categoryRaw) ?? .all }
         nonmutating set { categoryRaw = newValue.rawValue }
     }
+
     /// Categorie-filter alleen bij foto's uit de iPhone-bibliotheek (NAS en video's
     /// hebben deze iOS-eigenschappen niet).
     private var showCategoryMenu: Bool {
@@ -174,7 +201,7 @@ struct MediaView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             Haptics.tap()
-                            selectedTab = 1   // naar de Prullenbak
+                            selectedTab = 1 // naar de Prullenbak
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "trash")
@@ -210,7 +237,9 @@ struct MediaView: View {
         }
         .task { await vm.load() }
         .onChange(of: browseRaw) { _, newValue in
-            if newValue == Browse.random.rawValue { randomSeed = UUID() }
+            if newValue == Browse.random.rawValue {
+                randomSeed = UUID()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .photoLibraryDidChange)) { _ in
             Task { await vm.load() }
@@ -226,12 +255,18 @@ struct MediaView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     typeMenu
-                    if tab != .duplicates { browseMenu }
-                    if showCategoryMenu { categoryMenu }
+                    if tab != .duplicates {
+                        browseMenu
+                    }
+                    if showCategoryMenu {
+                        categoryMenu
+                    }
                 }
             }
 
-            if tab != .duplicates && !browse.isRandom { periodBar }
+            if tab != .duplicates && !browse.isRandom {
+                periodBar
+            }
         }
         .padding(.horizontal)
         .padding(.top, 8)
@@ -405,13 +440,15 @@ struct MediaView: View {
     }
 
     /// Zelfstandig naamwoord voor de huidige inhoud: "filmpjes" of "foto's".
-    private var itemNoun: String { tab == .videos ? "filmpjes" : "foto's" }
+    private var itemNoun: String {
+        tab == .videos ? "filmpjes" : "foto's"
+    }
 
     private var nextLabel: String {
         switch browse {
-        case .day:   return "Volgende dag met \(itemNoun)"
+        case .day: return "Volgende dag met \(itemNoun)"
         case .month: return "Volgende maand met \(itemNoun)"
-        case .year:  return "Volgend jaar met \(itemNoun)"
+        case .year: return "Volgend jaar met \(itemNoun)"
         case .random: return "Volgende"
         }
     }
@@ -432,19 +469,23 @@ struct MediaView: View {
                 return m * 100 + d
             })
             var probe = selectedDate
-            for _ in 1...366 {
+            for _ in 1 ... 366 {
                 guard let next = cal.date(byAdding: .day, value: 1, to: probe) else { break }
                 probe = next
                 let c = cal.dateComponents([.month, .day], from: probe)
-                if let m = c.month, let d = c.day, keys.contains(m * 100 + d) { return probe }
+                if let m = c.month, let d = c.day, keys.contains(m * 100 + d) {
+                    return probe
+                }
             }
         case .month:
             let months = Set(undecided.compactMap { cal.dateComponents([.month], from: $0.creationDate!).month })
             var probe = selectedDate
-            for _ in 1...12 {
+            for _ in 1 ... 12 {
                 guard let next = cal.date(byAdding: .month, value: 1, to: probe) else { break }
                 probe = next
-                if let m = cal.dateComponents([.month], from: probe).month, months.contains(m) { return probe }
+                if let m = cal.dateComponents([.month], from: probe).month, months.contains(m) {
+                    return probe
+                }
             }
         case .year:
             let years = Set(undecided.compactMap { cal.dateComponents([.year], from: $0.creationDate!).year })
@@ -473,9 +514,9 @@ struct MediaView: View {
             guard let d = asset.creationDate else { return false }
             let c = cal.dateComponents([.year, .month, .day], from: d)
             switch browse {
-            case .day:   return c.month == ref.month && c.day == ref.day
+            case .day: return c.month == ref.month && c.day == ref.day
             case .month: return c.month == ref.month
-            case .year:  return c.year == ref.year
+            case .year: return c.year == ref.year
             case .random: return true
             }
         }
@@ -489,18 +530,22 @@ struct MediaView: View {
     private func badge(for asset: PhotoAsset) -> String? {
         switch browse {
         case .random, .year: return dateBadge(for: asset)
-        case .day, .month:   return yearLabel(for: asset)
+        case .day, .month: return yearLabel(for: asset)
         }
     }
 
     private var emptyTitle: String {
-        if tab == .videos { return "Geen filmpjes" }
+        if tab == .videos {
+            return "Geen filmpjes"
+        }
         return browse.isRandom ? "Geen foto's" : "Niets gevonden"
     }
 
     private var emptyMessage: String {
         let kind = tab == .videos ? "filmpjes" : "foto's"
-        if browse.isRandom { return "Er zijn geen \(kind) in deze bron." }
+        if browse.isRandom {
+            return "Er zijn geen \(kind) in deze bron."
+        }
         return "Geen \(kind) voor \(periodTitle)."
     }
 
@@ -509,10 +554,10 @@ struct MediaView: View {
     private var periodKey: String {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: selectedDate)
         switch browse {
-        case .day:            return "\(c.month ?? 0)-\(c.day ?? 0)"
-        case .month:          return "m\(c.month ?? 0)"
-        case .year:           return "y\(c.year ?? 0)"
-        case .random:         return "random"
+        case .day: return "\(c.month ?? 0)-\(c.day ?? 0)"
+        case .month: return "m\(c.month ?? 0)"
+        case .year: return "y\(c.year ?? 0)"
+        case .random: return "random"
         }
     }
 
@@ -522,18 +567,18 @@ struct MediaView: View {
     private var showTodayButton: Bool {
         let cal = Calendar.current
         switch browse {
-        case .day:    return !cal.isDate(selectedDate, inSameDayAs: Date())
-        case .month:  return cal.component(.month, from: selectedDate) != cal.component(.month, from: Date())
-        case .year:   return cal.component(.year, from: selectedDate) != cal.component(.year, from: Date())
+        case .day: return !cal.isDate(selectedDate, inSameDayAs: Date())
+        case .month: return cal.component(.month, from: selectedDate) != cal.component(.month, from: Date())
+        case .year: return cal.component(.year, from: selectedDate) != cal.component(.year, from: Date())
         case .random: return false
         }
     }
 
     private var todayLabel: String {
         switch browse {
-        case .month:  return "Deze maand"
-        case .year:   return "Dit jaar"
-        default:      return "Vandaag"
+        case .month: return "Deze maand"
+        case .year: return "Dit jaar"
+        default: return "Vandaag"
         }
     }
 
@@ -576,10 +621,10 @@ struct MediaView: View {
         let reference = Calendar.current.component(.year, from: selectedDate)
         let ago = reference - year
         switch ago {
-        case ..<0:  return "\(year)"
-        case 0:     return "Dit jaar"
-        case 1:     return "1 jaar geleden · \(year)"
-        default:    return "\(ago) jaar geleden · \(year)"
+        case ..<0: return "\(year)"
+        case 0: return "Dit jaar"
+        case 1: return "1 jaar geleden · \(year)"
+        default: return "\(ago) jaar geleden · \(year)"
         }
     }
 
@@ -593,7 +638,10 @@ struct MediaView: View {
 /// bewust een nieuwe volgorde kiest.
 struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
-    init(seed: UInt64) { state = seed == 0 ? 0x9E3779B97F4A7C15 : seed }
+    init(seed: UInt64) {
+        state = seed == 0 ? 0x9E37_79B9_7F4A_7C15 : seed
+    }
+
     mutating func next() -> UInt64 {
         state ^= state << 13
         state ^= state >> 7
