@@ -1,10 +1,12 @@
 # Status — PhotoCleaner
 
-Last updated: 2026-11-25
+Last updated: 2026-12-01
 
 ## Now
 - Play screenshots retaken with real Pexels stock photos (PR 18, merged 2026-11-25;
-  `store/play/photos.md`); submitted for review on 2026-11-27 (Next 0).
+  `store/play/photos.md`); submitted for review on 2026-11-27 and approved: submission 2
+  ("Winkelvermelding") shows "Gepubliceerd" in the Console's submission activity (read
+  2026-11-30); nothing pending review.
 - Android app built on branch `feat/android-app` (`specs/android-app.md` steps 1–13 done):
   all v1 features, release bundle configuration, store assets (`store/play/`), privacy
   policy and `docs/PLAYSTORE.md`. Merged to `main` (PR 1).
@@ -38,8 +40,8 @@ Last updated: 2026-11-25
 ## Next
 0. Play screenshots (2026-11-27): the 5 new en-US phone screenshots (real Pexels photos) replace
    the old ones in the default listing, order deck, grid, duplicates, trash, settings; AI-items
-   declaration 'Items niet labelen'; submitted for review by Guus ("Wijzigingen worden
-   beoordeeld", managed publishing off, so live once approved). Uploaded from the built-in
+   declaration 'Items niet labelen'; submitted for review by Guus and approved ("Gepubliceerd",
+   read 2026-11-30): live in the default listing. Uploaded from the built-in
    browser by a page script fetching the files from the public repo; mission control ruled that
    route out afterwards, so a next upload uses fastlane supply with a Play service account (not
    set up). Auto mode refuses Claude's clicks on the AI declaration and on submit for review: those
