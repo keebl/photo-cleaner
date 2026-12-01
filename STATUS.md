@@ -46,7 +46,9 @@ Last updated: 2026-12-01
    route out afterwards, so a next upload uses fastlane supply with a Play service account (not
    set up). Auto mode refuses Claude's clicks on the AI declaration and on submit for review: those
    stay Guus's clicks. `screenshots/nl/` waits for the nl-NL translation.
-1. Play review approved and Pro step 8 passed (2026-11-25). Next: the signed bundle 1.0 (3).
+1. Play review approved and Pro step 8 passed (2026-11-25). Signed bundle 1.0 (3) built on
+   2026-12-01 by Claude in the Terminal panel (lintRelease + bundleRelease green, `jarsigner -verify`
+   ok, 8.7 MB); next: Guus uploads it as a new release in closed test "Alpha".
    Still open in the Console: nl-NL listing translation (`store/play/listing.md`,
    `screenshots/nl/`), DSA trader status.
    Before production: Guus builds the signed bundle 1.0 (3) (versionCode 3 on `main`) in his
