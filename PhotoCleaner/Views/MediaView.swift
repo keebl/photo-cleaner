@@ -135,6 +135,7 @@ struct MediaView: View {
     @EnvironmentObject private var sources: SourceManager
     @EnvironmentObject private var trash: TrashStore
     @EnvironmentObject private var keep: KeepStore
+    @EnvironmentObject private var pro: ProStore
     @StateObject private var vm: MediaViewModel
 
     @AppStorage("mediaTab") private var tabRaw = MediaTab.photos.rawValue
@@ -155,14 +156,36 @@ struct MediaView: View {
         _vm = StateObject(wrappedValue: MediaViewModel(source: source))
     }
 
+    /// What is shown: for a free user (or after a refund) "Op deze dag" for today, photos,
+    /// as a deck; the stored choices come back with Pro (specs/pro-unlock.md).
     private var tab: MediaTab {
-        get { MediaTab(rawValue: tabRaw) ?? .photos }
-        nonmutating set { tabRaw = newValue.rawValue }
+        get { ProGate.effectiveTab(pro.state, MediaTab(rawValue: tabRaw) ?? .photos) }
+        nonmutating set {
+            if ProGate.allowsTab(pro.state, newValue) {
+                tabRaw = newValue.rawValue
+            } else {
+                pro.showSheet()
+            }
+        }
     }
 
     private var browse: Browse {
-        get { Browse(rawValue: browseRaw) ?? .day }
-        nonmutating set { browseRaw = newValue.rawValue }
+        get { ProGate.effectiveBrowse(pro.state, Browse(rawValue: browseRaw) ?? .day) }
+        nonmutating set {
+            if ProGate.allowsBrowse(pro.state, newValue) {
+                browseRaw = newValue.rawValue
+            } else {
+                pro.showSheet()
+            }
+        }
+    }
+
+    private var showGrid: Bool {
+        gridMode && ProGate.allowsGrid(pro.state)
+    }
+
+    private var canNavigate: Bool {
+        ProGate.allowsPeriodNavigation(pro.state)
     }
 
     private var category: CategoryFilter {
@@ -189,12 +212,21 @@ struct MediaView: View {
                 if tab != .duplicates {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
-                            Haptics.tap()
-                            gridMode.toggle()
+                            if ProGate.allowsGrid(pro.state) {
+                                Haptics.tap()
+                                gridMode.toggle()
+                            } else {
+                                pro.showSheet()
+                            }
                         } label: {
-                            Image(systemName: gridMode ? "rectangle.portrait" : "square.grid.2x2")
+                            Image(systemName: showGrid ? "rectangle.portrait" : "square.grid.2x2")
+                                .overlay(alignment: .bottomTrailing) {
+                                    if !ProGate.allowsGrid(pro.state) {
+                                        ProLock().offset(x: 6, y: 4)
+                                    }
+                                }
                         }
-                        .accessibilityLabel(gridMode ? "Toon als veegstapel" : "Toon als raster")
+                        .accessibilityLabel(showGrid ? "Toon als veegstapel" : "Toon als raster")
                     }
                 }
                 if !trash.items.isEmpty {
@@ -236,6 +268,12 @@ struct MediaView: View {
             }
         }
         .task { await vm.load() }
+        .onChange(of: pro.state) { _, newValue in
+            // A refund while browsing another period: back to today (spec edge cases).
+            if !ProGate.allowsPeriodNavigation(newValue) {
+                selectedDate = Date()
+            }
+        }
         .onChange(of: browseRaw) { _, newValue in
             if newValue == Browse.random.rawValue {
                 randomSeed = UUID()
@@ -276,7 +314,10 @@ struct MediaView: View {
     private var typeMenu: some View {
         Menu {
             Picker("Type", selection: Binding(get: { tab }, set: { tab = $0 })) {
-                ForEach(MediaTab.allCases) { Label($0.label, systemImage: $0.systemImage).tag($0) }
+                ForEach(MediaTab.allCases) { option in
+                    Label(option.label, systemImage: ProGate.allowsTab(pro.state, option) ? option.systemImage : "lock.fill")
+                        .tag(option)
+                }
             }
         } label: {
             dropdownLabel(icon: tab.systemImage, text: tab.label)
@@ -286,7 +327,10 @@ struct MediaView: View {
     private var browseMenu: some View {
         Menu {
             Picker("Bladeren", selection: Binding(get: { browse }, set: { browse = $0 })) {
-                ForEach(Browse.allCases) { Label($0.label, systemImage: $0.systemImage).tag($0) }
+                ForEach(Browse.allCases) { option in
+                    Label(option.label, systemImage: ProGate.allowsBrowse(pro.state, option) ? option.systemImage : "lock.fill")
+                        .tag(option)
+                }
             }
         } label: {
             dropdownLabel(icon: browse.systemImage, text: browse.label)
@@ -345,11 +389,17 @@ struct MediaView: View {
     private var periodBar: some View {
         HStack(spacing: 6) {
             Button { shiftPeriod(-1) } label: {
-                Image(systemName: "chevron.left").font(.headline).frame(width: 40, height: 34)
+                Image(systemName: canNavigate ? "chevron.left" : "lock.fill").font(.headline).frame(width: 40, height: 34)
             }
             .accessibilityLabel("Vorige")
 
-            Button { showDatePicker = true } label: {
+            Button {
+                if canNavigate {
+                    showDatePicker = true
+                } else {
+                    pro.showSheet()
+                }
+            } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "calendar").font(.subheadline)
                     Text(periodTitle).font(.headline)
@@ -360,7 +410,7 @@ struct MediaView: View {
             .accessibilityHint("Kies een datum")
 
             Button { shiftPeriod(1) } label: {
-                Image(systemName: "chevron.right").font(.headline).frame(width: 40, height: 34)
+                Image(systemName: canNavigate ? "chevron.right" : "lock.fill").font(.headline).frame(width: 40, height: 34)
             }
             .accessibilityLabel("Volgende")
 
@@ -410,10 +460,13 @@ struct MediaView: View {
         // Alleen bij dag/maand/jaar: spring naar de volgende periode met nog te
         // beoordelen items.
         let nextDate = browse.isRandom ? nil : nextPeriodDate(in: base)
-        let onNext: (() -> Void)? = nextDate.map { date in { withAnimation { selectedDate = date } } }
+        // Free: today only, so a finished deck offers Pro instead of the next period (AC 4).
+        let onNext: (() -> Void)? = canNavigate
+            ? nextDate.map { date in { withAnimation { selectedDate = date } } }
+            : { pro.showSheet() }
 
         Group {
-            if gridMode {
+            if showGrid {
                 GridReviewView(
                     assets: items, source: source, reason: reason,
                     itemNoun: itemNoun,
@@ -429,7 +482,7 @@ struct MediaView: View {
                 )
             }
         }
-        .id("\(tab.rawValue)-\(browse.rawValue)-\(categoryRaw)-\(deckKey)-\(sortOldFirst)-\(sources.kind.rawValue)-\(gridMode)")
+        .id("\(tab.rawValue)-\(browse.rawValue)-\(categoryRaw)-\(deckKey)-\(sortOldFirst)-\(sources.kind.rawValue)-\(showGrid)")
     }
 
     /// Past het categorie-filter toe (alleen zinvol voor foto's uit de iPhone-
@@ -445,6 +498,9 @@ struct MediaView: View {
     }
 
     private var nextLabel: String {
+        if !canNavigate {
+            return "Meer dagen met Pro"
+        }
         switch browse {
         case .day: return "Volgende dag met \(itemNoun)"
         case .month: return "Volgende maand met \(itemNoun)"
@@ -583,6 +639,10 @@ struct MediaView: View {
     }
 
     private func shiftPeriod(_ delta: Int) {
+        guard canNavigate else {
+            pro.showSheet()
+            return
+        }
         if let d = Calendar.current.date(byAdding: browse.component, value: delta, to: selectedDate) {
             selectedDate = d
         }

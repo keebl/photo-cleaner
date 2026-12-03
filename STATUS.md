@@ -17,6 +17,11 @@ Last updated: 2026-12-01
 - Android Pro unlock built (`specs/pro-unlock.md` steps 1–7), merged to `main` (PR 7): Play Billing 9.1.0, entitlement cache, Pro sheet, Settings row, locks on
   the media tab and duplicate discard; version 1.0 (2). Tested with `FakeBilling` (unit and
   emulator) and against Play on a real phone (step 8 passed 2026-11-25, Next 3).
+- iOS Pro unlock built on `feat/pro-unlock` (`specs/pro-unlock.md` step 9a–9d, 2026-12-03):
+  StoreKit 2 `ProStore`, entitlement cache, Pro sheet, Settings section, locks on the media
+  tab, browse modes, period navigation, grid and duplicate discard; same free tier for the
+  NAS. Tested with Swift Testing and `SKTestSession` (`Products.storekit`); not yet against
+  App Store Connect (no Apple Developer enrolment).
 - Play organisation account verification pending (Guus).
 - Android 1.0 (2) with `BILLING` published to Play internal testing on 2026-11-16 (1.0 (1) was
   there since 2026-11-11). Review warning only: no native debug symbols uploaded.
@@ -76,9 +81,10 @@ Last updated: 2026-12-01
    2026-11-25), covered only by the `FakeBilling` tests. The remaining checks passed too
    (Guus via mission control, 2026-11-25): price shown, cancel, declined card,
    acknowledgement after 10 minutes, offline start, buy again. Result: Pro step 8 passed.
-4. Pro step 9: iOS StoreKit 2 round (`specs/pro-unlock.md`). NAS decided 2026-12-01: free on
-   both platforms, with the same free-tier limits as the phone library (today only, photos,
-   deck); Android already gates it that way, but no test covers NAS + free yet.
+4. Pro step 9 (iOS StoreKit 2) built 2026-12-03, see Now. Left: create `pro_lifetime` in
+   App Store Connect once enrolled (`docs/APPSTORE.md`) and test with a sandbox account via
+   TestFlight. NAS is free on both platforms with the free-tier limits (decided 2026-12-01);
+   no Android test covers NAS + free yet.
 5. Guus: try the Android NAS source on a phone against the real NAS (Synology), incl. a
    `.local` name, a large folder and HEIC/RAW files; decide the Play data-safety answer for
    NAS traffic (`docs/PLAYSTORE.md`).

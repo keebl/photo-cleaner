@@ -155,6 +155,7 @@ struct DuplicatesView: View {
     let source: PhotoSource
 
     @EnvironmentObject private var trash: TrashStore
+    @EnvironmentObject private var pro: ProStore
     @StateObject private var vm: DuplicatesViewModel
 
     @State private var inspecting: PhotoAsset?
@@ -178,6 +179,11 @@ struct DuplicatesView: View {
     }
 
     private func resolve(_ group: DuplicateGroup, keepIDs: Set<String>) {
+        // The scan and its results are free; discarding needs Pro (AC 6).
+        guard ProGate.allowsDuplicateDiscard(pro.state) else {
+            pro.showSheet()
+            return
+        }
         Haptics.warning()
         for asset in group.all where !keepIDs.contains(asset.id) {
             trash.mark(asset, reason: vm.mode == .exact ? "Dubbel" : "Lijkend")
@@ -296,6 +302,7 @@ struct DuplicatesView: View {
                 DuplicateGroupCell(
                     group: group,
                     source: source,
+                    discardLocked: !ProGate.allowsDuplicateDiscard(pro.state),
                     onInspect: { inspect($0) },
                     onResolve: { keepIDs in resolve(group, keepIDs: keepIDs) }
                 )
@@ -321,18 +328,20 @@ struct DuplicatesView: View {
 private struct DuplicateGroupCell: View {
     let group: DuplicateGroup
     let source: PhotoSource
+    let discardLocked: Bool
     var onInspect: (PhotoAsset) -> Void
     var onResolve: (_ keepIDs: Set<String>) -> Void
 
     /// De aangevinkte exemplaren die behouden blijven. Standaard alleen de 'beste'.
     @State private var keptIDs: Set<String>
 
-    init(group: DuplicateGroup, source: PhotoSource,
+    init(group: DuplicateGroup, source: PhotoSource, discardLocked: Bool,
          onInspect: @escaping (PhotoAsset) -> Void,
          onResolve: @escaping (Set<String>) -> Void)
     {
         self.group = group
         self.source = source
+        self.discardLocked = discardLocked
         self.onInspect = onInspect
         self.onResolve = onResolve
         _keptIDs = State(initialValue: [group.keep.id])
@@ -361,7 +370,7 @@ private struct DuplicateGroupCell: View {
                 onResolve(keptIDs)
             } label: {
                 Label(deleteCount == 1 ? "Gooi 1 weg" : "Gooi \(deleteCount) weg",
-                      systemImage: "trash")
+                      systemImage: discardLocked ? "lock.fill" : "trash")
             }
             .disabled(deleteCount == 0)
         } header: {

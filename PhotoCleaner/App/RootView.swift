@@ -5,6 +5,7 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var library: PhotoLibrary
     @EnvironmentObject private var sources: SourceManager
+    @EnvironmentObject private var pro: ProStore
 
     @AppStorage("didOnboard") private var didOnboard = false
 
@@ -16,6 +17,9 @@ struct RootView: View {
                 MainTabs(source: sources.source)
                     .id(sources.kind) // wissel van bron = verse view models
             }
+        }
+        .sheet(isPresented: $pro.isSheetPresented) {
+            ProSheet()
         }
         .fullScreenCover(isPresented: Binding(get: { !didOnboard }, set: { didOnboard = !$0 })) {
             OnboardingView { didOnboard = true }

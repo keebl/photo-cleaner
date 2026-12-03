@@ -61,6 +61,22 @@ voorbereiden.
 - **Privacy "nutrition label"** in App Store Connect: voor deze app kun je
   "Data Not Collected" aangeven (we versturen niets).
 
+### In-app aankoop: PhotoCleaner Pro
+De app verkoopt één niet-verbruikbaar product (`specs/pro-unlock.md`). Maak het in App Store
+Connect aan vóór de eerste build met Pro naar TestFlight gaat:
+- **Type**: Non-Consumable. **Product ID**: `pro_lifetime` (exact, staat in
+  `ProEntitlement.productID`). **Referentienaam**: PhotoCleaner Pro (lifetime).
+- **Prijs**: € 4,99 (zelfde als Google Play). **Delen met gezin**: aan.
+- **Weergavenaam/beschrijving** (nl en en-US) zoals in `PhotoCleanerTests/Products.storekit`.
+- **Review-screenshot**: de Pro-sheet (simulator, `PRO_PREVIEW=free`, op een slot tikken).
+- Eerst het **Paid Apps Agreement** (Overeenkomsten, belastingen en bankgegevens) tekenen,
+  anders levert StoreKit geen producten.
+- Testen: lokaal met `Products.storekit` (staat in het `PhotoCleaner`-schema), daarna met
+  een sandbox-account via TestFlight. Herstellen ("Aankopen herstellen") staat in de sheet
+  en in Instellingen, zoals Apple vereist.
+- **App-privacy** (App Store Connect): de aankoop loopt via Apple; de app verzamelt geen
+  gegevens, ook niet voor Pro. Antwoord blijft "Geen gegevens verzameld".
+
 ## 4. Ondertekenen & uploaden (in Xcode)
 
 1. Target **PhotoCleaner** → **Signing & Capabilities** → vink *Automatically manage
@@ -85,6 +101,8 @@ voorbereiden.
    - Duidelijke reden voor foto-toegang (staat in `NSPhotoLibraryUsageDescription`). ✅
    - Verwijderen gebeurt door de gebruiker en via de systeembevestiging. ✅
    - Werkende functies, geen crashes, privacybeleid-URL bereikbaar.
+   - In-app aankoop `pro_lifetime` meesturen met de eerste versie (Guideline 3.1.1);
+     "Aankopen herstellen" aanwezig. ✅
 
 ## Snelste route naar "op mijn iPhone" (zonder store)
 

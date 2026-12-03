@@ -9,7 +9,7 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 - Build: `xcodebuild build -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO`
 - Run on simulator (after a build): `xcrun simctl install booted com.guus.photocleaner` then `xcrun simctl launch booted com.guus.photocleaner` (locate the built `.app` under DerivedData/.../Build/Products/Debug-iphonesimulator/)
 - Run on device / in Xcode: `open PhotoCleaner.xcodeproj`, pick a target, press ▶︎
-- Test (iOS unit, `PhotoCleanerTests`, Swift Testing; since 2026-11-14): `xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO | xcbeautify -q`
+- Test (iOS unit, `PhotoCleanerTests`, Swift Testing; since 2026-11-14): `xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' | xcbeautify -q`
 - Test (one iOS test): add `-only-testing:PhotoCleanerTests/DuplicateDetectorTests` to the command above
 - Typecheck: covered by `xcodebuild build` (no separate step for Swift)
 - Lint / format: `swiftformat --lint PhotoCleaner` / `swiftformat PhotoCleaner`
@@ -87,6 +87,9 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 - Android Pro sheet shows "Google Play can't be reached" on the emulator and in debug builds:
   Play only returns `pro_lifetime` to a Play-installed build once the product exists. Test the
   sheet with `FakeBilling` (`ProSheetTest`); real purchases need internal testing.
+- iOS tests must run without `CODE_SIGNING_ALLOWED=NO`: unsigned, StoreKit's `SKTestSession`
+  serves no products ("Error updating Storefront … Sandbox, USA") and `ProStoreTests` fail
+  (2026-12-03, iOS Pro step 9b).
 - Simulator test results can be contaminated if someone else taps the same simulator while
   Claude tests — re-test as the sole operator before concluding a feature is broken.
 
