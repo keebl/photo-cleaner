@@ -212,7 +212,7 @@ unit tests (`ui/media/MediaSelection.kt`), an interface with a fake for UI tests
    non-consumable `pro_lifetime`, Family Sharing on, same gates in `MediaView.swift`,
    `GridReviewView.swift`, `DuplicatesView.swift`, `SettingsView.swift`; a `StoreKit
    Configuration` file for local testing; App Store privacy answers.
-   Split on 2026-12-01 (one PR, `feat/ios-pro`; iOS copy stays Dutch literals like the rest of
+   Split on 2026-12-01 (one PR, `feat/pro-unlock`; iOS copy stays Dutch literals like the rest of
    the iOS app):
    9a. **Rules and cache** — `Services/ProEntitlement.swift` (pure: verified, unrevoked
        `pro_lifetime` transaction → PRO; a pending purchase → PENDING; else FREE),
