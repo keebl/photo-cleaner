@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject private var keep: KeepStore
     @EnvironmentObject private var theme: ThemeManager
     @EnvironmentObject private var sources: SourceManager
+    @EnvironmentObject private var pro: ProStore
 
     @State private var showSMBConnect = false
     @State private var confirmResetKept = false
@@ -14,6 +15,8 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                proSection
+
                 Section("Weergave") {
                     Picker("Thema", selection: $theme.theme) {
                         ForEach(AppTheme.allCases) { option in
@@ -130,6 +133,30 @@ struct SettingsView: View {
                 Button("Annuleren", role: .cancel) {}
             } message: {
                 Text("De foto's zelf blijven ongemoeid; ze verschijnen weer in de opschoon-weergaven.")
+            }
+        }
+    }
+
+    private var proSection: some View {
+        Section {
+            if pro.state.isPro {
+                Label("PhotoCleaner Pro — ontgrendeld", systemImage: "checkmark.seal.fill")
+            } else {
+                LabeledContent("Status", value: pro.state == .pending ? "Betaling in behandeling" : "Gratis")
+                Button {
+                    pro.showSheet()
+                } label: {
+                    Label("Pro ontgrendelen", systemImage: "sparkles")
+                }
+                Button("Aankopen herstellen") {
+                    Task { await pro.restore() }
+                }
+            }
+        } header: {
+            Text("PhotoCleaner Pro")
+        } footer: {
+            if !pro.state.isPro {
+                Text("Eenmalige aankoop via de App Store. ‘Op deze dag’ voor vandaag blijft gratis.")
             }
         }
     }
