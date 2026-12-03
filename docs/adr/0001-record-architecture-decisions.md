@@ -9,7 +9,7 @@ were previously only visible in commit history or conversation. Each new session
 Claude) had to rediscover them.
 
 ## Decision
-We record each significant decision as a short ADR in `docs/decisions/`, numbered,
+We record each significant decision as a short ADR in `docs/adr/`, numbered,
 immutable once accepted, superseded by a new ADR when it changes. Format: context,
 decision, consequences, alternatives.
 

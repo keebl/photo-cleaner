@@ -120,12 +120,12 @@ Last updated: 2026-12-01
 - 2026-11-25 — Pro: AC 15 (refund with revoke locks Pro) not tested against Play; `FakeBilling` tests suffice (Guus)
 - 2026-11-15 — Android Pro: `ACCESS_NETWORK_STATE` stays removed with Play Billing; its usage logger then drops its events (spec Plan, step 1 finding)
 - 2026-11-11 — Monetization: one-time €4.99 "PhotoCleaner Pro", today's "Op deze dag" stays free (`specs/pro-unlock.md`; on `main` since 2026-11-15)
-- 2026-11-14 — Android NAS: local network only, `INTERNET` added — see `docs/decisions/0006-android-local-network-access.md`
+- 2026-11-14 — Android NAS: local network only, `INTERNET` added — see `docs/adr/0006-android-local-network-access.md`
 - 2026-11-14 — Android NAS: smbj + rapid7 dcerpc (share list as on iOS); NAS items deleted permanently after confirmation (`specs/android-nas.md`)
 - 2026-11-10 — Android: "Op deze dag" includes this year's photos (iOS parity); spec AC 4 updated.
 - 2026-11-10 — Android: `RECEIVE_BOOT_COMPLETED` allowed so the reminder survives a reboot; spec AC 21 updated.
-- 2026-11-10 — Native Android app in `android/`, no shared code — see `docs/decisions/0005-native-android-app.md`
-- 2026-11-08 — Adopted the project standard — see `docs/decisions/0001-record-architecture-decisions.md`
+- 2026-11-10 — Native Android app in `android/`, no shared code — see `docs/adr/0005-native-android-app.md`
+- 2026-11-08 — Adopted the project standard — see `docs/adr/0001-record-architecture-decisions.md`
 
 ## Deferred
 - `design-refs` — the references are the 14 iOS screenshots in `design/refs/ios/`, described in `docs/DESIGN.md` (Guus, 2026-11-14); the checker only counts files directly in `design/refs/`

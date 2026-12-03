@@ -11,10 +11,10 @@ on-device; nothing is uploaded. Duplicate detection runs on-device with on-disk 
 ## Key decisions
 | Decision | Why | ADR |
 |---|---|---|
-| `PhotoSource` abstraction over storage | Reuse one UI/cleanup flow for iPhone library and NAS | `docs/decisions/0002-photosource-abstraction.md` |
-| Local-first + 30-day in-app trash | Make deletion reversible and never upload photos | `docs/decisions/0003-local-first-trash.md` |
-| Dropped Google Photos source | Its API cannot delete, which defeats a cleanup app | `docs/decisions/0004-drop-google-photos.md` |
-| Native Android app, no shared code | Native photo APIs and system dialogs on each platform; logic ported and unit-tested | `docs/decisions/0005-native-android-app.md` |
+| `PhotoSource` abstraction over storage | Reuse one UI/cleanup flow for iPhone library and NAS | `docs/adr/0002-photosource-abstraction.md` |
+| Local-first + 30-day in-app trash | Make deletion reversible and never upload photos | `docs/adr/0003-local-first-trash.md` |
+| Dropped Google Photos source | Its API cannot delete, which defeats a cleanup app | `docs/adr/0004-drop-google-photos.md` |
+| Native Android app, no shared code | Native photo APIs and system dialogs on each platform; logic ported and unit-tested | `docs/adr/0005-native-android-app.md` |
 
 ## Boundaries
 - `Models/` — source-independent types (`PhotoAsset`, `PhotoCategory`, `SourceKind`,
