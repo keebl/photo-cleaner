@@ -1,0 +1,55 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "5C1E9A2B",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "6743219001",
+      "localizations" : [
+        {
+          "description" : "Browse any day, month or year, clean up videos, use the grid and discard duplicates.",
+          "displayName" : "PhotoCleaner Pro",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Elke dag, maand of jaar, filmpjes, het raster en dubbelen opruimen.",
+          "displayName" : "PhotoCleaner Pro",
+          "locale" : "nl"
+        }
+      ],
+      "productID" : "pro_lifetime",
+      "referenceName" : "PhotoCleaner Pro (lifetime)",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6743219000",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "nl",
+    "_storefront" : "NLD",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
