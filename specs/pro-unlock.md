@@ -212,6 +212,32 @@ unit tests (`ui/media/MediaSelection.kt`), an interface with a fake for UI tests
    non-consumable `pro_lifetime`, Family Sharing on, same gates in `MediaView.swift`,
    `GridReviewView.swift`, `DuplicatesView.swift`, `SettingsView.swift`; a `StoreKit
    Configuration` file for local testing; App Store privacy answers.
+   Split on 2026-12-01 (one PR, `feat/ios-pro`; iOS copy stays Dutch literals like the rest of
+   the iOS app):
+   9a. **Rules and cache** — `Services/ProEntitlement.swift` (pure: verified, unrevoked
+       `pro_lifetime` transaction → PRO; a pending purchase → PENDING; else FREE),
+       `Services/ProGate.swift` (same rules as Android `ProGate`, source-independent so the
+       NAS gets the free-tier limits too), `Services/EntitlementStore.swift` (JSON in
+       Application Support, atomic, excluded from backup). Tests first: `ProGateTests`,
+       `ProEntitlementTests`, `EntitlementStoreTests` (corrupt file → FREE).
+   9b. **StoreKit 2 service** — `Services/ProStore.swift` (`Product.products`, purchase with
+       `.success/.pending/.userCancelled`, `Transaction.currentEntitlements` on start and
+       foreground, `Transaction.updates` listener, `AppStore.sync()` for Restore, finish
+       transactions, write the cache). `PhotoCleanerTests/Products.storekit` (non-consumable
+       `pro_lifetime`, €4.99, Family Sharing on), referenced by the shared scheme for Run;
+       `ProStoreTests` drive it with `SKTestSession` (buy, cancel, pending/ask-to-buy,
+       refund → FREE, restore).
+   9c. **UI** — `Views/ProSheet.swift` (feature list, store price, Buy / Restore / Close,
+       unavailable and pending states), lock badges and gates in `MediaView.swift` (type,
+       browse, period bar, date picker, grid toggle, "Meer dagen met Pro" instead of the next
+       period), `DuplicatesView.swift` (discard → sheet; scan and results stay free),
+       `SettingsView.swift` (PhotoCleaner Pro row). A DEBUG-only `PRO_PREVIEW=free|pro`
+       launch variable for simulator screenshots. Check on the simulator: free and Pro
+       screenshots of Media, Dubbelen, the sheet and Settings.
+   9d. **Docs** — `docs/APPSTORE.md` (create `pro_lifetime` in App Store Connect, privacy
+       answers: purchases handled by Apple, no data collected), `docs/privacy-policy.md`
+       (Apple next to Google Play), `docs/ARCHITECTURE.md`, `CHANGELOG.md`, `STATUS.md`.
+       A real-purchase test (sandbox / TestFlight) waits for Apple Developer enrolment.
 
 Risks:
 - `INTERNET` may be required by billing in practice (step 1 decides; privacy promise and
