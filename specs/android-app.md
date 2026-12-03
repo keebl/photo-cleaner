@@ -177,7 +177,7 @@ iOS boundaries in `docs/ARCHITECTURE.md` (`model/`, `source/`, `service/`, `ui/`
 1. **Tooling and skeleton** — install JDK 17, Android command-line tools, platform, build
    tools, emulator image. Create `android/` (Gradle wrapper, version catalog, Compose app
    that shows an empty screen), `.gitignore` entries, Android commands in `CLAUDE.md`,
-   ADR `docs/decisions/0005-native-android-app.md`. Check: `./gradlew :app:assembleDebug`
+   ADR `docs/adr/0005-native-android-app.md`. Check: `./gradlew :app:assembleDebug`
    and the app starts in the emulator.
 2. **Models and pure logic** — tests first: `DuplicateDetectorTest`,
    `PerceptualDetectorTest`, `ImageHashingTest`. Port `Models/PhotoAsset.swift`,

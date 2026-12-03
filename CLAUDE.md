@@ -109,6 +109,6 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 ## Where to look
 - `STATUS.md` — current state and next steps
 - `docs/PRODUCT.md` — scope, users, non-goals
-- `docs/ARCHITECTURE.md` and `docs/decisions/` — why things are the way they are
+- `docs/ARCHITECTURE.md` and `docs/adr/` — why things are the way they are
 - `specs/` — feature specs (written by `/new-feature`)
 - `docs/APPSTORE.md` — App Store submission notes; `docs/INSTALL-OP-TELEFOON.md` — sideload guide
