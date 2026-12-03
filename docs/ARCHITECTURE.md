@@ -24,7 +24,12 @@ on-device; nothing is uploaded. Duplicate detection runs on-device with on-disk 
   protocol, not the concrete source.
 - `Services/` — cross-cutting stores and helpers: `SourceManager`, `TrashStore`,
   `KeepStore`, `DuplicateDetector`, `PerceptualDetector`, `HashCache`, `KeychainStore`,
-  `NotificationManager`, `ThemeManager`, `Haptics`, `PhotoLibrary`.
+  `NotificationManager`, `ThemeManager`, `Haptics`, `PhotoLibrary`. The Pro unlock
+  (`specs/pro-unlock.md`): `ProStore` (StoreKit 2: product, purchase, restore,
+  `Transaction.currentEntitlements` on launch and foreground, `Transaction.updates`),
+  `ProEntitlement` (pure purchase rules), `ProGate` (pure free/Pro rules for the media
+  controls) and `EntitlementStore` (cached state, excluded from backup). No backend;
+  StoreKit's entitlements are the source of truth.
 - `Views/` — SwiftUI screens (review deck, grid review, duplicates, trash, settings, SMB
   connect). Views talk to sources through `SourceManager` and the stores.
 
@@ -41,6 +46,8 @@ on-device; nothing is uploaded. Duplicate detection runs on-device with on-disk 
 ## External services
 - The user's NAS over SMB — used for the NAS photo source — failure handled by surfacing
   connection errors in `SMBConnectView`; no retries against unknown hosts.
+- The App Store (StoreKit 2) for the optional Pro purchase; on failure the state stays
+  as cached and the Pro sheet says the store cannot be reached.
 - No other network services. No analytics, no third-party SDKs. Android: the same NAS
   source, limited to local-network addresses in code (ADR-0006).
 
@@ -96,6 +103,5 @@ permissions minimal).
 - `swiftformat` not yet applied to existing code (30/33 files) — accepted until a dedicated
   format commit.
 - `PhotoCleaner` scheme not shared, blocking CI — accepted until CI is added.
-- No unit tests (iOS) — accepted for a proof-of-concept; revisit before an App Store release.
 - Android logic is a hand port of the Swift code; a rule change must be made in both apps
   (ADR-0005).
