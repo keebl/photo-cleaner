@@ -11,6 +11,11 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 - Run on device / in Xcode: `open PhotoCleaner.xcodeproj`, pick a target, press ▶︎
 - Test (iOS unit, `PhotoCleanerTests`, Swift Testing; since 2026-11-14): `xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' | xcbeautify -q`
 - Test (one iOS test): add `-only-testing:PhotoCleanerTests/DuplicateDetectorTests` to the command above
+- Check (fast, only the suites a change touches): `/Users/guus/.claude/bin/heavy xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:PhotoCleanerTests/<Suite>`
+  (one `-only-testing:` per touched suite, e.g. `ProRulesTests`; a change to the project file, the scheme or
+  shared code runs the full check). Run `heavy` alone on its line: piped, it runs inside the sandbox and SwiftPM fails
+  with `permissionDenied`.
+- Check (full: CI, the CI fallback and a release): `/Users/guus/.claude/bin/heavy xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17'`
 - Typecheck: covered by `xcodebuild build` (no separate step for Swift)
 - Lint / format: `swiftformat --lint PhotoCleaner` / `swiftformat PhotoCleaner`
 - Screenshot (UI check): `xcrun simctl io booted screenshot /tmp/shot.png`
@@ -27,6 +32,9 @@ in `android/` (`specs/android-app.md`, ADR-0005).
   :app:lintRelease :app:bundleRelease :app:assembleMinifiedCheck`
 - Build: `./gradlew :app:assembleDebug`
 - Test (unit): `./gradlew :app:testDebugUnitTest`
+- Check (fast, only the test classes a change touches): `/Users/guus/.claude/bin/heavy ./gradlew :app:testDebugUnitTest --tests 'com.guus.photocleaner.service.ProEntitlementTest'`
+  (one `--tests` per touched class; Gradle files or shared code: the full check)
+- Check (full: CI, the CI fallback and a release): `/Users/guus/.claude/bin/heavy ./gradlew :app:testDebugUnitTest :app:lintDebug`
 - Test (instrumented, emulator running): `./gradlew :app:connectedDebugAndroidTest`
 - Lint: `./gradlew :app:lintDebug` (report in `app/build/reports/lint-results-debug.txt`)
 - Start emulator: `$ANDROID_HOME/emulator/emulator -avd pc_api36 -no-snapshot-save -no-audio &`
