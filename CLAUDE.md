@@ -12,7 +12,7 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 - Test (iOS unit, `PhotoCleanerTests`, Swift Testing; since 2026-11-14): `xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' | xcbeautify -q`
 - Test (one iOS test): add `-only-testing:PhotoCleanerTests/DuplicateDetectorTests` to the command above
 - Check (fast, only the suites a change touches): `/Users/guus/.claude/bin/heavy xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:PhotoCleanerTests/<Suite>`
-  (one `-only-testing:` per touched suite, e.g. `ProRulesTests`; a change to the project file, the scheme or
+  (one `-only-testing:` per touched suite: the `struct` name, e.g. `ProGateTests`, not the file name, which runs 0 tests and still passes; a change to the project file, the scheme or
   shared code runs the full check). Run `heavy` alone on its line: piped, it runs inside the sandbox and SwiftPM fails
   with `permissionDenied`.
 - Check (full: CI, the CI fallback and a release): `/Users/guus/.claude/bin/heavy xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17'`
