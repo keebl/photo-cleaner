@@ -75,5 +75,5 @@
 - **Privacy policy**: `docs/privacy-policy.md` (EN + NL), the public URL for Google Play.
 
 ## Reporting a problem
-Open a GitHub issue labelled `security` on `keebl/photocleaner`, or e-mail the maintainer.
+Open a GitHub issue labelled `security` on `keebl/photo-cleaner`, or e-mail the maintainer.
 Don't post exploit details publicly before a fix is released.

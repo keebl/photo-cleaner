@@ -12,7 +12,7 @@ everything else is prepared in the repo. Spec: `specs/android-app.md`.
 - Store assets: `store/play/` (listing texts NL/EN, 512 px icon, feature graphic, phone
   screenshots NL/EN).
 - Privacy policy: `docs/privacy-policy.md` (EN + NL). Public URL once merged to `main`:
-  https://github.com/keebl/photocleaner/blob/main/docs/privacy-policy.md
+  https://github.com/keebl/photo-cleaner/blob/main/docs/privacy-policy.md
 - Since 2026-11-15: PhotoCleaner Pro, a one-time in-app purchase `pro_lifetime` (€4.99,
   `specs/pro-unlock.md`), built on Play Billing 9.1.0; version 1.0 (2) adds the `BILLING`
   permission. Pro must be in the first public release (step 7a).
