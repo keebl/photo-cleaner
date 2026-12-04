@@ -58,7 +58,7 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 
 ## Tools
 <!-- One line per service: job: service — how Claude reaches it — the name here. Services and access paths: `_workbench/standard/toolbox.json`. No keys, tokens or e-mail addresses. -->
-- Code, pull requests, issues, Actions: GitHub — `gh` CLI (checked 2026-11-14) — `keebl/photocleaner` (public, default branch `main`)
+- Code, pull requests, issues, Actions: GitHub — `gh` CLI (checked 2026-11-14) — `keebl/photo-cleaner` (public, default branch `main`; renamed from `photocleaner` on 2026-12-04, GitHub redirects the old URLs)
 - iOS signing, TestFlight, App Store: Apple Developer / App Store Connect — browser `appstoreconnect.apple.com` — none yet: Apple Developer is not enrolled (toolbox, 2026-11-14); bundle ID will be `com.guus.photocleaner`
 - Android releases and store listing: Google Play Console — browser `play.google.com/console` — not looked up: the built-in browser is not signed in (2026-11-14); package name `com.guus.photocleaner`, organisation account verification pending (STATUS.md)
 - Static analysis on pull requests: SonarCloud — browser `sonarcloud.io` (results arrive as PR comments) — project `keebl_photocleaner` (public repo, automatic analysis; seen on PR 4, 2026-11-14)

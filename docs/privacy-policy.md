@@ -70,7 +70,7 @@ The app is not directed at children and collects no data from anyone.
 
 ### Changes and contact
 Changes to this policy are published at this address, with a new date at the top.
-Questions: open an issue at https://github.com/keebl/photocleaner/issues or use the
+Questions: open an issue at https://github.com/keebl/photo-cleaner/issues or use the
 contact address on the app's Google Play page.
 
 ---
@@ -142,5 +142,5 @@ De app is niet op kinderen gericht en verzamelt van niemand gegevens.
 
 ### Wijzigingen en contact
 Wijzigingen in dit beleid worden op dit adres gepubliceerd, met een nieuwe datum bovenaan.
-Vragen: maak een issue aan op https://github.com/keebl/photocleaner/issues of gebruik het
+Vragen: maak een issue aan op https://github.com/keebl/photo-cleaner/issues of gebruik het
 contactadres op de Google Play-pagina van de app.
