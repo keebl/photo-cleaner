@@ -47,6 +47,7 @@ const val PRO_BUY_TAG = "proBuy"
 private data class Feature(@param:DrawableRes val icon: Int, @param:StringRes val label: Int)
 
 private val Features = listOf(
+    Feature(R.drawable.ic_hard_drive, R.string.pro_feature_largest),
     Feature(R.drawable.ic_calendar_today, R.string.pro_feature_periods),
     Feature(R.drawable.ic_videocam, R.string.pro_feature_videos),
     Feature(R.drawable.ic_grid_view, R.string.pro_feature_grid),

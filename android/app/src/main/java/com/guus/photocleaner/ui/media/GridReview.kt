@@ -49,6 +49,7 @@ import coil3.compose.AsyncImage
 import com.guus.photocleaner.R
 import com.guus.photocleaner.model.PhotoAsset
 import com.guus.photocleaner.ui.deck.Decision
+import com.guus.photocleaner.ui.sizeText
 import com.guus.photocleaner.ui.deck.EmptyState
 import com.guus.photocleaner.ui.deck.Inspector
 import com.guus.photocleaner.ui.deck.NextButton
@@ -144,6 +145,7 @@ fun GridReview(
         ActionBar(
             total = queue.size,
             selectedCount = selected.size,
+            selectedBytes = queue.sumOf { if (it.id in selected) it.byteSize else 0L },
             itemNoun = itemNoun,
             canUndo = lastAction.isNotEmpty(),
             onDiscard = {
@@ -234,6 +236,8 @@ private fun Tile(
 private fun ActionBar(
     total: Int,
     selectedCount: Int,
+    /** Total size of the selection; 0 when unknown (specs/free-up-space.md AC 2). */
+    selectedBytes: Long,
     itemNoun: String,
     canUndo: Boolean,
     onDiscard: () -> Unit,
@@ -277,9 +281,14 @@ private fun ActionBar(
                     Text(stringResource(if (allSelected) R.string.grid_deselect_all else R.string.grid_select_all))
                 }
                 Spacer(Modifier.weight(1f))
+                val selectedSize = sizeText(selectedBytes)
                 when {
                     hasSelection -> Text(
-                        stringResource(R.string.grid_selected_count, selectedCount, total),
+                        if (selectedSize == null) {
+                            stringResource(R.string.grid_selected_count, selectedCount, total)
+                        } else {
+                            stringResource(R.string.grid_selected_count_size, selectedCount, total, selectedSize)
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

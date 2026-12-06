@@ -281,4 +281,20 @@
     <string name="settings_pro_unlocked">PhotoCleaner Pro — unlocked</string>
     <string name="settings_pro_unlock">Unlock Pro</string>
     <string name="settings_pro_footer">One-time purchase through Google Play. Today’s ‘On this day’ stays free.</string>
+
+    <!-- Free up space (specs/free-up-space.md) -->
+    <string name="media_browse_all">All</string>
+    <string name="media_sort_largest">Largest first</string>
+    <string name="media_folder_all">All folders</string>
+    <string name="media_folder_gone">That folder has nothing left to review; showing all folders.</string>
+    <string name="media_all_summary">%1$d %2$s · %3$s</string>
+    <string name="space_card_title">Start with your largest files</string>
+    <string name="space_card_detail">%1$s of %2$s on this phone</string>
+    <string name="space_card_hide">Hide</string>
+    <string name="trash_size">%1$s in the trash. The space comes back once it is emptied.</string>
+    <string name="trash_size_nas">%1$s in the trash. The space comes back once it is deleted from your NAS.</string>
+    <string name="settings_cleaned_value">%1$d · %2$s</string>
+    <string name="grid_selected_count_size" tools:ignore="PluralsCandidate">%1$d of %2$d selected · %3$s</string>
+    <string name="pro_feature_largest">Largest files first, across your whole library</string>
+    <string name="reason_all">All</string>
 </resources>

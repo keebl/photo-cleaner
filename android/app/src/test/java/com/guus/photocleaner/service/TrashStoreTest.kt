@@ -144,4 +144,55 @@ class TrashStoreTest {
         assertTrue(store.items.value.isEmpty())
         assertEquals(0, store.totalCleaned.value)
     }
+
+    @Test
+    fun sizes_storedOnMarkAndSubtractedOnRestore() {
+        val store = store()
+
+        store.markAll(listOf(asset("a", bytes = 3_000_000L), asset("b", bytes = 500_000L)), "grid")
+
+        assertEquals(listOf(3_000_000L, 500_000L), store.items.value.map { it.byteSize })
+        assertEquals(3_500_000L, store.totalCleanedBytes.value)
+
+        store.restore("a")
+
+        assertEquals(500_000L, store.totalCleanedBytes.value)
+    }
+
+    @Test
+    fun cleanedBytes_surviveForgetAndPersistence() {
+        val first = store()
+        first.mark(asset("a", bytes = 2_000_000L), "deck")
+        first.forget(listOf("a"))
+
+        val reopened = store()
+
+        assertTrue(reopened.items.value.isEmpty())
+        assertEquals(1, reopened.totalCleaned.value)
+        assertEquals(2_000_000L, reopened.totalCleanedBytes.value)
+    }
+
+    @Test
+    fun unknownSize_countsAsZero() {
+        val store = store()
+
+        store.mark(asset("a", bytes = 0L), "deck")
+        store.restore("a")
+
+        assertEquals(0L, store.totalCleanedBytes.value)
+    }
+
+    @Test
+    fun fileFromAnEarlierVersion_loadsWithZeroSizes() {
+        file().writeText(
+            """{"items":[{"id":"a","markedAtMillis":1,"reason":"deck"}],"totalCleaned":7}""",
+        )
+
+        val store = store()
+
+        assertEquals(listOf("a"), store.items.value.map { it.id })
+        assertEquals(0L, store.items.value.single().byteSize)
+        assertEquals(7, store.totalCleaned.value)
+        assertEquals(0L, store.totalCleanedBytes.value)
+    }
 }

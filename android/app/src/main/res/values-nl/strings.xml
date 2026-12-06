@@ -279,4 +279,20 @@
     <string name="settings_pro_unlocked">PhotoCleaner Pro — ontgrendeld</string>
     <string name="settings_pro_unlock">Pro ontgrendelen</string>
     <string name="settings_pro_footer">Eenmalige aankoop via Google Play. ‘Op deze dag’ voor vandaag blijft gratis.</string>
+
+    <!-- Ruimte vrijmaken (specs/free-up-space.md) -->
+    <string name="media_browse_all">Alles</string>
+    <string name="media_sort_largest">Grootste eerst</string>
+    <string name="media_folder_all">Alle mappen</string>
+    <string name="media_folder_gone">In die map valt niets meer te beoordelen; alle mappen worden getoond.</string>
+    <string name="media_all_summary">%1$d %2$s · %3$s</string>
+    <string name="space_card_title">Begin met je grootste bestanden</string>
+    <string name="space_card_detail">%1$s aan %2$s op deze telefoon</string>
+    <string name="space_card_hide">Verbergen</string>
+    <string name="trash_size">%1$s in de prullenbak. De ruimte komt vrij zodra die is geleegd.</string>
+    <string name="trash_size_nas">%1$s in de prullenbak. De ruimte komt vrij zodra het van je NAS is verwijderd.</string>
+    <string name="settings_cleaned_value">%1$d · %2$s</string>
+    <string name="grid_selected_count_size">%1$d van %2$d geselecteerd · %3$s</string>
+    <string name="pro_feature_largest">Grootste bestanden eerst, in je hele bibliotheek</string>
+    <string name="reason_all">Alles</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.guus.photocleaner.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -47,6 +48,7 @@ import com.guus.photocleaner.ui.deck.Inspector
 import com.guus.photocleaner.ui.duplicates.DuplicatesScreen
 import com.guus.photocleaner.ui.deck.ReviewDeck
 import com.guus.photocleaner.ui.deck.YearLabel
+import com.guus.photocleaner.ui.media.AllBar
 import com.guus.photocleaner.ui.media.Browse
 import com.guus.photocleaner.ui.media.CategoryFilter
 import com.guus.photocleaner.ui.media.GridReview
@@ -55,6 +57,8 @@ import com.guus.photocleaner.ui.media.MediaSelection
 import com.guus.photocleaner.ui.media.MediaTab
 import com.guus.photocleaner.ui.media.MediaTopBar
 import com.guus.photocleaner.ui.media.PeriodBar
+import com.guus.photocleaner.ui.media.SortOrder
+import com.guus.photocleaner.ui.media.SpaceCard
 import com.guus.photocleaner.ui.pro.ProGate
 import com.guus.photocleaner.ui.zoom.MediaInspector
 import com.guus.photocleaner.ui.zoom.mediaUri
@@ -71,13 +75,16 @@ import kotlinx.coroutines.flow.debounce
 const val REASON_ON_THIS_DAY = "on_this_day"
 const val REASON_RANDOM = "random"
 const val REASON_VIDEO = "video"
+const val REASON_ALL = "all"
 
 /** Media tab choices that are remembered between app starts (iOS `@AppStorage`). */
 data class MediaSettings(
     val tab: MediaTab = MediaTab.PHOTOS,
     val browse: Browse = Browse.DAY,
     val category: CategoryFilter = CategoryFilter.ALL,
-    val oldestFirst: Boolean = false,
+    val sort: SortOrder = SortOrder.NEWEST,
+    /** Folder filter (MediaStore bucket or NAS folder name); null is all folders. */
+    val folder: String? = null,
 )
 
 /**
@@ -112,6 +119,9 @@ fun MediaScreen(
     pro: ProState = ProState.PRO,
     /** A Pro control was tapped by a free user: opens the Pro sheet. */
     onLocked: () -> Unit = {},
+    /** Whether the "largest files" card was hidden; hidden by default so screen tests stay stable. */
+    spaceCardHidden: Boolean = true,
+    onHideSpaceCard: () -> Unit = {},
 ) {
     var settings by remember { mutableStateOf(initialSettings) }
     var dateEpochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
@@ -152,7 +162,26 @@ fun MediaScreen(
     LaunchedEffect(source) { source.changes().debounce(CHANGE_DEBOUNCE_MILLIS).collect { reloads++ } }
 
     val locale = LocalConfiguration.current.locales[0]
-    val showPeriod = view.tab != MediaTab.DUPLICATES && view.browse != Browse.RANDOM
+    val showPeriod = view.tab != MediaTab.DUPLICATES && view.browse != Browse.RANDOM && view.browse != Browse.ALL
+    // NAS items have no categories: filter on "Alle" there.
+    val category = if (source.kind == SourceKind.DEVICE) view.category else CategoryFilter.ALL
+    val noun = stringResource(if (view.tab == MediaTab.VIDEOS) R.string.media_noun_videos else R.string.media_noun_photos)
+    val context = LocalContext.current
+
+    // Folder filter (specs/free-up-space.md AC 10-13): folders that still hold undecided items.
+    val library0 = library
+    val kindBase = remember(library0, view.tab, category) {
+        library0?.let { MediaSelection.base(it, view.tab, category) }.orEmpty()
+    }
+    val folders = remember(kindBase, decidedIds) { MediaSelection.folders(kindBase, decidedIds) }
+    // A remembered folder that has nothing left falls back to all folders, once per load (AC 12).
+    LaunchedEffect(library0, view.tab) {
+        val chosen = settings.folder
+        if (library0 != null && view.tab != MediaTab.DUPLICATES && chosen != null && folders.none { it.name == chosen }) {
+            update(settings.copy(folder = null))
+            Toast.makeText(context, R.string.media_folder_gone, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Column(modifier.fillMaxSize()) {
         MediaTopBar(
@@ -175,8 +204,30 @@ fun MediaScreen(
             showCategory = source.kind == SourceKind.DEVICE,
             lockedTab = { !ProGate.allowsTab(pro, it) },
             lockedBrowse = { !ProGate.allowsBrowse(pro, it) },
+            folders = folders,
+            folder = view.folder,
+            onFolder = { update(settings.copy(folder = it)) },
         )
         Spacer(Modifier.height(4.dp))
+        // "Start with your largest files" (AC 16, 18): phone library only, from 1 GB.
+        val spaceBytes = remember(kindBase, decidedIds) { MediaSelection.undecidedBytes(kindBase, decidedIds) }
+        if (!spaceCardHidden && source.kind == SourceKind.DEVICE && view.tab != MediaTab.DUPLICATES &&
+            view.browse != Browse.ALL && spaceBytes >= SPACE_CARD_MIN_BYTES
+        ) {
+            SpaceCard(
+                bytes = spaceBytes,
+                itemNoun = noun,
+                locked = !ProGate.allowsBrowse(pro, Browse.ALL),
+                onOpen = {
+                    if (ProGate.allowsBrowse(pro, Browse.ALL)) {
+                        update(settings.copy(browse = Browse.ALL, sort = SortOrder.LARGEST, folder = null))
+                    } else {
+                        onLocked()
+                    }
+                },
+                onHide = onHideSpaceCard,
+            )
+        }
         val title = periodTitle(date, view.browse, locale)
         if (showPeriod) {
             PeriodBar(
@@ -188,13 +239,25 @@ fun MediaScreen(
                     Browse.YEAR -> R.string.media_this_year
                     else -> R.string.media_today
                 },
-                oldestFirst = settings.oldestFirst,
+                sort = settings.sort,
                 onShift = { dateEpochDay = MediaSelection.shift(date, view.browse, it).toEpochDay() },
                 onPickDate = { dateEpochDay = it.toEpochDay() },
                 onBackToNow = { dateEpochDay = today.toEpochDay() },
-                onOldestFirst = { update(settings.copy(oldestFirst = it)) },
+                onSort = { update(settings.copy(sort = it)) },
                 locked = !canNavigate,
                 onLocked = onLocked,
+            )
+        }
+        if (view.tab != MediaTab.DUPLICATES && view.browse == Browse.ALL) {
+            val left = remember(kindBase, view.folder, decidedIds) {
+                MediaSelection.base(kindBase, view.tab, CategoryFilter.ALL, view.folder).filter { it.id !in decidedIds }
+            }
+            AllBar(
+                count = left.size,
+                bytes = left.sumOf { it.byteSize },
+                itemNoun = noun,
+                sort = settings.sort,
+                onSort = { update(settings.copy(sort = it)) },
             )
         }
         HorizontalDivider()
@@ -235,8 +298,7 @@ fun MediaScreen(
                 }
                 else -> ReviewContent(
                     all = all,
-                    // NAS items have no categories: filter on "Alle" there.
-                    settings = if (source.kind == SourceKind.DEVICE) view else view.copy(category = CategoryFilter.ALL),
+                    settings = view.copy(category = category),
                     date = date,
                     title = title,
                     gridMode = grid,
@@ -280,16 +342,17 @@ private fun ReviewContent(
     canNavigate: Boolean,
     onLocked: () -> Unit,
 ) {
-    val (tab, browse, category, oldestFirst) = settings
+    val (tab, browse, category, sort, folder) = settings
     val items = remember(all, settings, date, randomSeed, zone) {
-        MediaSelection.select(all, tab, browse, category, date, zone, oldestFirst, randomSeed)
+        MediaSelection.select(all, tab, browse, category, date, zone, sort, randomSeed, folder)
     }
     val next = remember(all, settings, date, decidedIds, zone) {
-        MediaSelection.nextPeriod(MediaSelection.base(all, tab, category), decidedIds, browse, date, zone)
+        MediaSelection.nextPeriod(MediaSelection.base(all, tab, category, folder), decidedIds, browse, date, zone)
     }
     val reason = when {
         tab == MediaTab.VIDEOS -> REASON_VIDEO
         browse == Browse.RANDOM -> REASON_RANDOM
+        browse == Browse.ALL -> REASON_ALL
         else -> REASON_ON_THIS_DAY
     }
     val noun = stringResource(if (tab == MediaTab.VIDEOS) R.string.media_noun_videos else R.string.media_noun_photos)
@@ -300,7 +363,7 @@ private fun ReviewContent(
             else -> R.string.media_empty_title
         },
     )
-    val emptyMessage = if (browse == Browse.RANDOM) {
+    val emptyMessage = if (browse == Browse.RANDOM || browse == Browse.ALL) {
         stringResource(R.string.media_empty_message_random, noun)
     } else {
         stringResource(R.string.media_empty_message, noun, title)
@@ -332,7 +395,7 @@ private fun ReviewContent(
     }
 
     // A fresh deck or grid for every kind/mode/category/period/order (iOS `.id(...)`).
-    key(tab, browse, category, if (browse == Browse.RANDOM) randomSeed else date, oldestFirst, gridMode) {
+    key(tab, browse, category, if (browse == Browse.RANDOM) randomSeed else date, sort, folder, gridMode) {
         if (gridMode) {
             GridReview(
                 assets = items,
@@ -358,11 +421,13 @@ private fun ReviewContent(
                 keptIds = keptIds,
                 imageModel = source::imageModel,
                 badge = { asset ->
-                    if (browse == Browse.RANDOM || browse == Browse.YEAR) {
+                    val whenText = if (browse == Browse.RANDOM || browse == Browse.YEAR || browse == Browse.ALL) {
                         dateText(asset)
                     } else {
                         yearBadge(asset, date.year, zone)
                     }
+                    // Size next to the date (specs/free-up-space.md AC 1); hidden when unknown.
+                    listOfNotNull(whenText, sizeText(asset.byteSize)).joinToString(" · ").ifEmpty { null }
                 },
                 emptyTitle = emptyTitle,
                 emptyMessage = emptyMessage,
@@ -409,9 +474,12 @@ private fun yearBadge(asset: PhotoAsset, referenceYear: Int, zone: ZoneId): Stri
 
 /** "10 november", "November" or "2026" for the period bar and empty-state message. */
 private fun periodTitle(date: LocalDate, browse: Browse, locale: Locale): String = when (browse) {
-    Browse.DAY, Browse.RANDOM -> date.format(DateTimeFormatter.ofPattern("d MMMM", locale))
+    Browse.DAY, Browse.RANDOM, Browse.ALL -> date.format(DateTimeFormatter.ofPattern("d MMMM", locale))
     Browse.MONTH -> date.format(DateTimeFormatter.ofPattern("LLLL", locale)).replaceFirstChar { it.titlecase(locale) }
     Browse.YEAR -> date.year.toString()
 }
 
 private const val CHANGE_DEBOUNCE_MILLIS = 1_500L
+
+/** The "largest files" card shows from 1 GB of undecided items (specs/free-up-space.md AC 16). */
+private const val SPACE_CARD_MIN_BYTES = 1_000_000_000L

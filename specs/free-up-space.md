@@ -1,6 +1,6 @@
 # Spec: Free up space ("Ruimte vrijmaken")
 
-Status: draft
+Status: approved (Guus, 2026-12-06)
 Date: 2026-12-06
 
 ## Goal
@@ -44,9 +44,10 @@ on Android and iOS.
 6. **Album filter (iOS, phone library)**: the same control, named "Album", listing the
    user's own albums (`PHAssetCollection` type `.album`), so the "WhatsApp" album can be
    cleaned on its own. Sorted by item count (sizes may not be known yet, see Performance).
-7. **A "Ruimte" entry point**: on the media tab a small card above the deck ("Grootste
-   bestanden · WhatsApp") that sets Alles + Grootste eerst, or Alles + the biggest chat
-   folder, in one tap. Shown only when the library has at least 1 GB in that view.
+7. **A "Ruimte" entry point**: on the media tab (phone library) a small card above the deck
+   ("Begin met je grootste bestanden · 8,4 GB aan foto's") that sets Alles + Grootste eerst
+   for the current kind in one tap. Shown only when that view holds at least 1 GB; a cross
+   hides it for good.
 8. **Honest wording about when space is freed** (see Edge cases): the in-app trash frees
    nothing until it is emptied; on Android the files then sit in the system trash for up to
    30 days; on iOS in "Recently Deleted" for 30 days.
@@ -66,7 +67,7 @@ on Android and iOS.
 ## Acceptance criteria
 Sizes and counters
 1. Given an item with a known size, when it is shown in the deck, then its size is shown
-   in MB (one decimal below 10 MB, whole MB above, GB above 1000 MB) in the locale's format.
+   next to the date in the system's short file-size format.
 2. Given items selected in the grid, then the selection bar shows the count and their total
    size.
 3. Given an item is discarded, when it is added to the in-app trash, then its size at that
@@ -101,7 +102,8 @@ Folder / album filter
     albums with their item counts, plus "Alle foto's"; choosing one limits every view to
     the album's assets.
 15. Given an item is discarded while a folder or album filter is active, then it goes to the
-    in-app trash like any other discard (reason "Map" / "Album"), and restoring it works.
+    in-app trash like any other discard (reason from the browse mode; "Alles" in "Alles"),
+    and restoring it works.
 
 Entry point and free tier
 16. Given the library has at least 1 GB of items in "Alles + Grootste eerst", then the media
@@ -122,11 +124,11 @@ Entry point and free tier
   still use space for up to 30 days (Android empties it). The counters call it "opgeschoond",
   not "vrijgemaakt", and the trash screen explains when the space really comes back.
 - WhatsApp media: deleting a file that WhatsApp still references shows "media not
-  available" in that chat. The first discard from a chat-app folder shows a one-time note.
+  available" in that chat. A one-time note for this is deferred (not built in this round).
   WhatsApp's own "Sent" folders contain `.nomedia` and are not in MediaStore: not shown.
 - Folder names are not unique across volumes (SD card and internal can both have
-  "Camera"): group by `BUCKET_ID`, show the name, and add the volume in the label when two
-  share a name.
+  "Camera"): the filter groups by folder name, so same-named folders are shown as one.
+  Accepted for this round; `BUCKET_ID` grouping is a follow-up if it confuses people.
 - Very large libraries (50k+): folder totals and the size sort are computed off the main
   thread from the already loaded asset list; the menu shows a spinner until ready.
 - Partial access (Android 14+ "selected photos", iOS limited library): folders/albums and
@@ -176,14 +178,13 @@ NL and EN strings; sizes formatted with the system's file-size formatter
   emptying works, and WhatsApp shows the expected "not available" state.
 - Manual (iPhone with a large library): size fetch time against the budget.
 
+## Decisions
+- 2026-12-06 — Pro split as in AC 17–18: sizes, counters, the size sort and the folder filter
+  are free within today's view; "Alles" (biggest files across the library) is Pro (Guus).
+- 2026-12-06 — No "permanently delete" (`createDeleteRequest`) option on Android in this round:
+  the system trash stays the second safety net (ADR-0003) (Guus).
+
 ## Open questions
-- Pro split (recommendation in AC 17–18): sizes, counters, the size sort and the folder
-  filter are free within today's view; "Alles" (and so "biggest files first" over the whole
-  library) is Pro, like every other non-today view. Alternative: make "Alles" free for chat
-  folders only, as a stronger hook. TODO(guus): confirm the split.
-- Android: offer "permanently delete" (`createDeleteRequest`, frees space immediately) as an
-  option when emptying the in-app trash? Faster space, but no system-trash safety net, against
-  ADR-0003's two-layer safety. Recommendation: not now.
 - Does moving a backed-up photo to the Android system trash from PhotoCleaner also delete the
   Google Photos cloud copy? Google does not document it; test on a real phone with backup on
   before writing the store copy (thread advice of 2026-12-06, step 2).
