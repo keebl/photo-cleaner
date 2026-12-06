@@ -281,6 +281,24 @@ final class PhotoKitSource: NSObject, PhotoSource, PHPhotoLibraryChangeObserver 
         return hash
     }
 
+    // MARK: - Albums (specs/free-up-space.md AC 14)
+
+    /// The user's own albums (not shared or smart albums) with the ids of their photos and
+    /// videos, for the album filter. WhatsApp's "Save to Photos" puts its media in such an album.
+    func userAlbums() async -> [(id: String, title: String, members: Set<String>)] {
+        var result: [(id: String, title: String, members: Set<String>)] = []
+        let collections = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil)
+        collections.enumerateObjects { collection, _, _ in
+            var members = Set<String>()
+            PHAsset.fetchAssets(in: collection, options: nil).enumerateObjects { asset, _, _ in
+                members.insert(asset.localIdentifier)
+            }
+            guard !members.isEmpty else { return }
+            result.append((collection.localIdentifier, collection.localizedTitle ?? "Album", members))
+        }
+        return result
+    }
+
     // MARK: - Bestandsgrootte (lui, alleen voor kleine sets)
 
     func byteSizes(for assets: [PhotoAsset]) async -> [String: Int64] {

@@ -154,9 +154,10 @@ NL and EN strings; sizes formatted with the system's file-size formatter
   Folder totals for 50k items: under 200 ms on a mid-range phone, off the main thread.
 - iOS: `fileSize` per asset is slow on large libraries (one `PHAssetResource` lookup each).
   Sizes are fetched lazily in the background and cached per `localIdentifier` +
-  `modificationDate` (same pattern as the hash cache). "Grootste eerst" over the whole library
-  shows a progress indicator until sizes are known and must not block the deck: the deck
-  starts with what is known and reorders only before it is first shown. Budget: 10k assets
+  `modificationDate` (same pattern as the hash cache). The deck keeps its order once shown,
+  so "Grootste eerst" shows a progress indicator ("Groottes bepalen… nog N") until the sizes
+  are known; the other sort orders are never blocked. Only the first start (and new items)
+  needs sizing. Budget: 10k assets
   sized in under 30 s on an iPhone 13; measure in Plan step 5 and fall back to pixel count ×
   duration as a size estimate for videos if the budget is missed.
 - `fileSize` is a non-public KVC key on `PHAssetResource`; it is already used in
