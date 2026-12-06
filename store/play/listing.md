@@ -23,10 +23,10 @@ In-app purchases: one, PhotoCleaner Pro (`pro_lifetime`, €4.99 once, no subscr
 PhotoCleaner
 ```
 
-**Korte beschrijving** (74/80)
+**Korte beschrijving** (73/80)
 
 ```
-Ruim je foto's op: veeg om te behouden of weg te gooien, en vind dubbelen.
+Maak ruimte vrij: begin met je grootste bestanden, veeg en vind dubbelen.
 ```
 
 **Volledige beschrijving**
@@ -36,6 +36,9 @@ PhotoCleaner maakt het opruimen van je foto's en video's snel en zonder risico. 
 
 OP DEZE DAG
 Bekijk de foto's van vandaag door de jaren heen. Veeg naar rechts om te behouden, naar links om weg te gooien. Per ongeluk geveegd? Eén tik maakt het ongedaan.
+
+RUIMTE VRIJMAKEN
+Zie bij elke foto en video hoeveel ruimte hij inneemt, en hoeveel je al hebt opgeschoond. Kies een map, zoals WhatsApp Images of WhatsApp Video, en sorteer op grootste eerst. Met Pro begin je met de grootste bestanden van je hele telefoon.
 
 BLADEREN ZOALS JIJ WILT (PRO)
 Per dag, maand of jaar, of willekeurig. Filter op screenshots, favorieten of panorama's, en schakel naar een raster om veel foto's tegelijk te behouden of weg te gooien.
@@ -47,7 +50,7 @@ VEILIG OPRUIMEN
 Weggegooide foto's blijven 30 dagen in de prullenbak van PhotoCleaner, zodat je ze makkelijk terugzet. Pas daarna gaan ze, na jouw bevestiging, naar de prullenbak van Android, waar ze nog 30 dagen herstelbaar zijn. Foto's die je behoudt komen niet meer langs.
 
 GRATIS EN PRO
-"Op deze dag" voor vandaag is gratis, elke dag weer, net als de prullenbak, de herinnering en het zoeken naar dubbelen. PhotoCleaner Pro is een eenmalige aankoop via Google Play, geen abonnement: daarmee blader je door elke dag, maand of jaar of willekeurig, ruim je filmpjes op, gebruik je het raster en gooi je dubbelen weg.
+"Op deze dag" voor vandaag is gratis, elke dag weer, net als de prullenbak, de herinnering en het zoeken naar dubbelen. PhotoCleaner Pro is een eenmalige aankoop via Google Play, geen abonnement: daarmee begin je met je grootste bestanden, blader je door elke dag, maand of jaar of willekeurig, ruim je filmpjes op, gebruik je het raster en gooi je dubbelen weg.
 
 OOK OP JE NAS
 Koppel een map op je eigen NAS (SMB) en ruim die op dezelfde manier op. Je wachtwoord staat versleuteld op je telefoon. Een NAS heeft geen prullenbak: na de 30 dagen worden NAS-items pas na jouw bevestiging definitief verwijderd.
@@ -68,10 +71,10 @@ Verder: foto's vergroten, video's afspelen, delen, een dagelijkse herinnering vo
 PhotoCleaner
 ```
 
-**Short description** (73/80)
+**Short description** (78/80)
 
 ```
-Clean up your photos: swipe to keep or discard, and find duplicates fast.
+Free up space: start with your largest files, swipe to clean, find duplicates.
 ```
 
 **Full description**
@@ -81,6 +84,9 @@ PhotoCleaner makes cleaning up your photos and videos fast and risk-free. Review
 
 ON THIS DAY
 See today's photos through the years. Swipe right to keep, left to discard. Swiped by mistake? One tap undoes it.
+
+FREE UP SPACE
+See how much space each photo and video takes, and how much you have cleaned up so far. Pick a folder, such as WhatsApp Images or WhatsApp Video, and sort largest first. With Pro you start with the largest files on your whole phone.
 
 BROWSE YOUR WAY (PRO)
 By day, month or year, or at random. Filter on screenshots, favourites or panoramas, and switch to a grid to keep or discard many photos at once.
@@ -92,7 +98,7 @@ CLEAN UP SAFELY
 Discarded photos stay in PhotoCleaner's trash for 30 days, so restoring them is easy. Only then, after you confirm, do they move to Android's trash, where they stay recoverable for another 30 days. Photos you keep won't come back.
 
 FREE AND PRO
-Today's "On this day" is free, every day, as are the trash, the reminder and finding duplicates. PhotoCleaner Pro is a one-time purchase through Google Play, not a subscription: browse any day, month or year or at random, clean up videos, use the grid and discard duplicates.
+Today's "On this day" is free, every day, as are the trash, the reminder and finding duplicates. PhotoCleaner Pro is a one-time purchase through Google Play, not a subscription: start with your largest files, browse any day, month or year or at random, clean up videos, use the grid and discard duplicates.
 
 ON YOUR NAS TOO
 Link a folder on your own NAS (SMB) and clean it up the same way. Your password is stored encrypted on your phone. A NAS has no trash: after the 30 days, NAS items are deleted for good only after you confirm.

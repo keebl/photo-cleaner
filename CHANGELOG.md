@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 ## [Unreleased]
 
 ### Added
+- Free up space (Android and iOS, `specs/free-up-space.md`): file sizes on deck cards, grid
+  selection and the trash; a lifetime cleaned-size counter in Settings; "Grootste eerst"
+  sorting; browse mode "Alles" for the whole library (Pro); a folder filter (Android buckets
+  such as WhatsApp Images, NAS folders) and an album filter on the iPhone; a "largest files"
+  card on the media tab.
 - Android app (Android 11+, `android/`): "Op deze dag" swipe deck with undo; Random / Dag /
   Maand / Jaar browsing with a grid for bulk decisions; Foto's / Filmpjes and a category
   filter (Alle / Screenshots / Favorieten / Panorama's); photo zoom, video playback and
