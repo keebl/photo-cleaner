@@ -22,13 +22,29 @@ final class TrashStore: ObservableObject {
     let retentionDays = 30
 
     private let fileURL: URL
-    private let calendar = Calendar.current
+    private let defaults: UserDefaults
+    private let calendar: Calendar
+    private let now: () -> Date
     private let totalCleanedKey = "totalCleaned"
 
-    init() {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        fileURL = docs.appendingPathComponent("trash.json")
-        totalCleaned = UserDefaults.standard.integer(forKey: totalCleanedKey)
+    /// The app's own list in Documents/trash.json.
+    nonisolated static var standardFileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("trash.json")
+    }
+
+    /// Tests pass their own file, defaults, calendar and clock; the app uses the defaults.
+    init(
+        fileURL: URL = TrashStore.standardFileURL,
+        defaults: UserDefaults = .standard,
+        calendar: Calendar = .current,
+        now: @escaping () -> Date = { Date() }
+    ) {
+        self.fileURL = fileURL
+        self.defaults = defaults
+        self.calendar = calendar
+        self.now = now
+        totalCleaned = defaults.integer(forKey: totalCleanedKey)
         load()
     }
 
@@ -49,21 +65,21 @@ final class TrashStore: ObservableObject {
 
     /// Hele dagen tot definitieve verwijdering (0 = vandaag verlopen).
     func daysLeft(for item: TrashItem) -> Int {
-        let days = calendar.dateComponents([.day], from: Date(), to: expiryDate(for: item)).day ?? 0
+        let days = calendar.dateComponents([.day], from: now(), to: expiryDate(for: item)).day ?? 0
         return max(0, days)
     }
 
     var expiredItems: [TrashItem] {
-        items.filter { expiryDate(for: $0) <= Date() }
+        items.filter { expiryDate(for: $0) <= now() }
     }
 
     // MARK: - Muteren
 
     func mark(_ asset: PhotoAsset, reason: String) {
         guard !contains(asset.id) else { return }
-        items.append(TrashItem(id: asset.id, markedDate: Date(), reason: reason))
+        items.append(TrashItem(id: asset.id, markedDate: now(), reason: reason))
         totalCleaned += 1
-        UserDefaults.standard.set(totalCleaned, forKey: totalCleanedKey)
+        defaults.set(totalCleaned, forKey: totalCleanedKey)
         save()
     }
 
@@ -71,7 +87,7 @@ final class TrashStore: ObservableObject {
         guard contains(id) else { return }
         items.removeAll { $0.id == id }
         totalCleaned = max(0, totalCleaned - 1)
-        UserDefaults.standard.set(totalCleaned, forKey: totalCleanedKey)
+        defaults.set(totalCleaned, forKey: totalCleanedKey)
         save()
     }
 

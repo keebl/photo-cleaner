@@ -12,9 +12,15 @@ final class KeepStore: ObservableObject {
 
     private let fileURL: URL
 
-    init() {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        fileURL = docs.appendingPathComponent("kept.json")
+    /// The app's own list in Documents/kept.json.
+    nonisolated static var standardFileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("kept.json")
+    }
+
+    /// Tests pass their own file; the app uses the default.
+    init(fileURL: URL = KeepStore.standardFileURL) {
+        self.fileURL = fileURL
         load()
     }
 
