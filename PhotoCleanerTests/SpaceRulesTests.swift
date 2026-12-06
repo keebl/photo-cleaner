@@ -75,9 +75,10 @@ struct SpaceRulesTests {
             ("a3", "Leeg", ["gone"]),
         ]
         let entries = SpaceRules.albums(albums, items: sized, decided: ["mid1"])
+        // Same count: ordered by name.
         #expect(entries == [
-            FolderSummary(id: "a1", name: "WhatsApp", count: 1, bytes: 9000),
             FolderSummary(id: "a2", name: "Vakantie", count: 1, bytes: 100),
+            FolderSummary(id: "a1", name: "WhatsApp", count: 1, bytes: 9000),
         ])
     }
 
