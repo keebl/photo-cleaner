@@ -26,8 +26,9 @@ object ProGate {
 
     /**
      * The settings the Media tab actually uses: unchanged for Pro; for a free user (or after a
-     * refund) videos fall back to photos and every browse mode to "Op deze dag". Category and
-     * sort order stay free.
+     * refund) videos fall back to photos and every browse mode (including "Alles") to "Op deze
+     * dag". Category, sort order (also "Grootste eerst") and the folder filter stay free
+     * (specs/free-up-space.md AC 17).
      */
     fun effectiveSettings(state: ProState, settings: MediaSettings): MediaSettings {
         if (isPro(state)) return settings

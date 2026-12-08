@@ -19,6 +19,11 @@ data class TrashItem(
     val markedAtMillis: Long,
     /** Where it was discarded, e.g. "deck" or "duplicates". */
     val reason: String,
+    /**
+     * File size when it was discarded; 0 when unknown or written by a version before
+     * specs/free-up-space.md (AC 3, 4).
+     */
+    val byteSize: Long = 0,
 )
 
 /**
@@ -37,6 +42,8 @@ class TrashStore(
     private data class Snapshot(
         val items: List<TrashItem> = emptyList(),
         val totalCleaned: Int = 0,
+        /** Lifetime size of cleaned items in bytes (specs/free-up-space.md AC 6). */
+        val totalCleanedBytes: Long = 0,
     )
 
     private val storage = JsonFile(file, Snapshot.serializer())
@@ -48,6 +55,10 @@ class TrashStore(
     /** Lifetime count of cleaned items (discarded minus restored); survives purging. */
     private val _totalCleaned = MutableStateFlow(loaded.totalCleaned)
     val totalCleaned: StateFlow<Int> = _totalCleaned.asStateFlow()
+
+    /** Lifetime size of cleaned items (discarded minus restored), in bytes; survives purging. */
+    private val _totalCleanedBytes = MutableStateFlow(loaded.totalCleanedBytes)
+    val totalCleanedBytes: StateFlow<Long> = _totalCleanedBytes.asStateFlow()
 
     fun contains(id: String): Boolean = _items.value.any { it.id == id }
 
@@ -76,17 +87,22 @@ class TrashStore(
         val now = clock.millis()
         val present = trashedIds.toMutableSet()
         val added = assets.filter { present.add(it.id) }
-            .map { TrashItem(id = it.id, markedAtMillis = now, reason = reason) }
+            .map { TrashItem(id = it.id, markedAtMillis = now, reason = reason, byteSize = it.byteSize.coerceAtLeast(0)) }
         if (added.isEmpty()) return
-        update(_items.value + added, _totalCleaned.value + added.size)
+        update(
+            _items.value + added,
+            _totalCleaned.value + added.size,
+            _totalCleanedBytes.value + added.sumOf { it.byteSize },
+        )
     }
 
     @Synchronized
     fun restore(id: String) {
-        if (!contains(id)) return
+        val item = _items.value.firstOrNull { it.id == id } ?: return
         update(
             _items.value.filterNot { it.id == id },
             (_totalCleaned.value - 1).coerceAtLeast(0),
+            (_totalCleanedBytes.value - item.byteSize).coerceAtLeast(0),
         )
     }
 
@@ -99,13 +115,14 @@ class TrashStore(
         val drop = ids.toSet()
         val remaining = _items.value.filterNot { it.id in drop }
         if (remaining.size == _items.value.size) return
-        update(remaining, _totalCleaned.value)
+        update(remaining, _totalCleaned.value, _totalCleanedBytes.value)
     }
 
-    private fun update(items: List<TrashItem>, totalCleaned: Int) {
-        storage.write(Snapshot(items, totalCleaned))
+    private fun update(items: List<TrashItem>, totalCleaned: Int, totalCleanedBytes: Long) {
+        storage.write(Snapshot(items, totalCleaned, totalCleanedBytes))
         _items.value = items
         _totalCleaned.value = totalCleaned
+        _totalCleanedBytes.value = totalCleanedBytes
     }
 
     companion object {
