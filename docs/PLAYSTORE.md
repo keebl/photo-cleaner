@@ -157,6 +157,8 @@ real Android phone and run the manual checks in `specs/android-app.md` (permissi
 partial access, system trash dialog, reminder, video playback).
 
 ## 7a. Pro product and license testers (Guus)
+Tester-facing guide (Dutch: join, install, free Pro with a test card): `docs/testing/tester-handleiding.md`.
+
 Play only allows in-app products after a build with the `BILLING` permission is in a track,
 so do this after the first internal-testing upload (version 1.0 (2) or later):
 0. The products page stays locked until a **Google Payments merchant account** is set up
