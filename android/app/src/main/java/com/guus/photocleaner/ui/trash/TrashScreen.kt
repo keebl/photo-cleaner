@@ -51,6 +51,7 @@ import com.guus.photocleaner.service.TrashStore
 import com.guus.photocleaner.source.Deletion
 import com.guus.photocleaner.source.PhotoSource
 import com.guus.photocleaner.ui.deck.EmptyState
+import com.guus.photocleaner.ui.sizeText
 import kotlinx.coroutines.launch
 
 /**
@@ -117,6 +118,18 @@ fun TrashScreen(
                     )
                 }
             }
+        }
+
+        // Size recorded at discard time; items from older versions fall back to the file's size.
+        val trashBytes = items.sumOf { item -> item.byteSize.takeIf { it > 0 } ?: assets[item.id]?.byteSize ?: 0L }
+        val trashSize = sizeText(trashBytes)
+        if (items.isNotEmpty() && trashSize != null) {
+            Text(
+                stringResource(if (permanent) R.string.trash_size_nas else R.string.trash_size, trashSize),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         }
 
         if (items.isEmpty()) {
@@ -203,6 +216,7 @@ fun reasonLabel(reason: String): Int = when (reason) {
     "video" -> R.string.reason_video
     "duplicate" -> R.string.reason_duplicate
     "similar" -> R.string.reason_similar
+    "all" -> R.string.reason_all
     else -> R.string.reason_other
 }
 

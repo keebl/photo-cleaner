@@ -42,6 +42,7 @@ struct TrashView: View {
     let source: PhotoSource
 
     @EnvironmentObject private var trash: TrashStore
+    @EnvironmentObject private var sizes: SizeStore
     @StateObject private var vm: TrashViewModel
 
     @State private var confirmDeleteAll = false
@@ -105,6 +106,15 @@ struct TrashView: View {
             Section {
                 ForEach(trash.items) { item in
                     row(item)
+                }
+            } header: {
+                // Size recorded at discard time; older items fall back to the size cache (AC 5).
+                let bytes = trash.items.reduce(Int64(0)) { total, item in
+                    total + (item.byteSize ?? vm.assetsByID[item.id].map { sizes.size(of: $0) } ?? 0)
+                }
+                if let size = SpaceRules.sizeText(bytes) {
+                    Text("\(size) in de prullenbak. De ruimte komt vrij na definitief verwijderen, op je iPhone of in iCloud; Apple bewaart ze dan nog 30 dagen in ‘Recent verwijderd’.")
+                        .textCase(nil)
                 }
             } footer: {
                 Text("Na \(trash.retentionDays) dagen worden foto's definitief verwijderd. Definitief verwijderen zet ze nog in Apple's ‘Recent verwijderd’.")

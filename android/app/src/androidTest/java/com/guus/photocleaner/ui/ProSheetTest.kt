@@ -73,7 +73,7 @@ class ProSheetTest {
         show()
 
         compose.onNodeWithText(text(R.string.pro_subtitle)).assertIsDisplayed()
-        listOf(R.string.pro_feature_periods, R.string.pro_feature_videos, R.string.pro_feature_grid, R.string.pro_feature_duplicates)
+        listOf(R.string.pro_feature_largest, R.string.pro_feature_periods, R.string.pro_feature_videos, R.string.pro_feature_grid, R.string.pro_feature_duplicates)
             .forEach { compose.onNodeWithText(text(it)).assertIsDisplayed() }
         compose.onNodeWithText(text(R.string.pro_buy, "€ 4,99")).assertIsDisplayed()
         compose.onNodeWithTag(PRO_BUY_TAG).assertIsEnabled()

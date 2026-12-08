@@ -26,6 +26,10 @@ cleanup fast and low-risk, one decision at a time.
 - **Category filter** (iPhone library): Alle / Screenshots / Selfies / Favorieten / Panorama's.
 - **Dubbelen** — exact duplicates (metadata) and similar photos (perceptual / dHash).
 - **Prullenbak** — 30-day in-app retention before any real deletion.
+- **Ruimte vrijmaken** — file sizes on cards, grid and trash, a lifetime cleaned-size counter,
+  "Grootste eerst" sorting, browse mode "Alles" (whole library), and a folder filter
+  (Android buckets such as WhatsApp, NAS folders) or album filter (iPhone)
+  (`specs/free-up-space.md`).
 - **Photo source** — iPhone library (PhotoKit) or a NAS folder over SMB.
 
 ## Non-goals (what it deliberately does not do)
@@ -59,7 +63,9 @@ UI: yes
   subscription or trial (`specs/pro-unlock.md`). Free forever: "Op deze dag" for today
   (photos), keep/discard/undo, category filter and sort, zoom and share, the trash, the
   reminder, theme, and the duplicate scan with its results. Pro adds Random / Dag / Maand /
-  Jaar browsing of any date, videos, the grid and discarding duplicates. Android built
+  Jaar / Alles browsing of any date, videos, the grid and discarding duplicates. Sizes, the
+  space counters, "Grootste eerst" and the folder/album filter are free within today's view
+  (2026-12-06). Android built
   2026-11-15 (Google Play Billing, no backend; the purchase is cached on-device); iOS
   (StoreKit 2) follows before any App Store release. TODO(guus): if sold in the EU, the DSA "trader" rules
   require public contact details on the store page.

@@ -20,6 +20,8 @@ class MediaSelectionTest {
         date: String?,
         kind: MediaKind = MediaKind.PHOTO,
         categories: Set<PhotoCategory> = emptySet(),
+        bytes: Long = 1,
+        folder: String? = null,
     ) = PhotoAsset(
         id = id,
         kind = kind,
@@ -27,8 +29,9 @@ class MediaSelectionTest {
         modifiedAtMillis = null,
         pixelWidth = 10,
         pixelHeight = 10,
-        byteSize = 1,
+        byteSize = bytes,
         filename = null,
+        folder = folder,
         categories = categories,
     )
 
@@ -46,9 +49,11 @@ class MediaSelectionTest {
         browse: Browse = Browse.DAY,
         category: CategoryFilter = CategoryFilter.ALL,
         date: String = "2026-11-10",
-        oldestFirst: Boolean = false,
+        sort: SortOrder = SortOrder.NEWEST,
         seed: Long = 1,
-    ) = MediaSelection.select(library, kind, browse, category, LocalDate.parse(date), zone, oldestFirst, seed)
+        folder: String? = null,
+        from: List<PhotoAsset> = library,
+    ) = MediaSelection.select(from, kind, browse, category, LocalDate.parse(date), zone, sort, seed, folder)
         .map { it.id }
 
     @Test
@@ -58,7 +63,7 @@ class MediaSelectionTest {
 
     @Test
     fun oldestFirst_reversesTheOrder() {
-        assertEquals(listOf("a", "b"), select(oldestFirst = true))
+        assertEquals(listOf("a", "b"), select(sort = SortOrder.OLDEST))
     }
 
     @Test
@@ -153,5 +158,97 @@ class MediaSelectionTest {
         assertTrue(MediaSelection.isCurrentPeriod(LocalDate.parse("2026-11-30"), Browse.MONTH, today))
         assertFalse(MediaSelection.isCurrentPeriod(LocalDate.parse("2025-11-30"), Browse.YEAR, today))
         assertTrue(MediaSelection.isCurrentPeriod(LocalDate.parse("2020-01-01"), Browse.RANDOM, today))
+    }
+    // specs/free-up-space.md
+
+    private val sized = listOf(
+        item("small", "2024-05-01", bytes = 100, folder = "Camera"),
+        item("big", "2020-01-01", bytes = 9_000, folder = "WhatsApp Images"),
+        item("mid1", "2021-01-01", bytes = 500, folder = "WhatsApp Images"),
+        item("mid2", "2023-01-01", bytes = 500, folder = "Camera"),
+        item("unknown", "2025-01-01", bytes = 0, folder = "Download"),
+        item("undated", null, bytes = 50, folder = "Camera"),
+        item("video", "2022-01-01", kind = MediaKind.VIDEO, bytes = 99_000, folder = "Camera"),
+    )
+
+    @Test
+    fun all_showsEveryPhotoIncludingUndated() {
+        assertEquals(
+            listOf("unknown", "small", "mid2", "mid1", "big", "undated"),
+            select(browse = Browse.ALL, from = sized),
+        )
+    }
+
+    @Test
+    fun largest_ordersBySizeThenNewestWithUnknownLast() {
+        assertEquals(
+            listOf("big", "mid2", "mid1", "small", "undated", "unknown"),
+            select(browse = Browse.ALL, sort = SortOrder.LARGEST, from = sized),
+        )
+    }
+
+    @Test
+    fun largest_onVideosStartsWithTheLargestVideo() {
+        assertEquals(listOf("video"), select(kind = MediaTab.VIDEOS, browse = Browse.ALL, sort = SortOrder.LARGEST, from = sized))
+    }
+
+    @Test
+    fun largest_worksWithinAPeriodToo() {
+        val day = listOf(item("x", "2020-11-10", bytes = 10), item("y", "2024-11-10", bytes = 20), item("z", "2022-11-10", bytes = 30))
+        assertEquals(listOf("z", "y", "x"), select(sort = SortOrder.LARGEST, from = day))
+    }
+
+    @Test
+    fun folder_limitsEveryBrowseMode() {
+        assertEquals(listOf("mid1", "big"), select(browse = Browse.ALL, folder = "WhatsApp Images", from = sized))
+        assertEquals(listOf("small", "mid2", "undated").sorted(), select(browse = Browse.RANDOM, folder = "Camera", from = sized).sorted())
+        assertEquals(emptyList<String>(), select(browse = Browse.ALL, folder = "Nowhere", from = sized))
+    }
+
+    @Test
+    fun folder_combinesWithCategory() {
+        val shots = listOf(
+            item("s1", "2024-01-01", categories = setOf(PhotoCategory.SCREENSHOT), folder = "Screenshots"),
+            item("s2", "2024-01-02", categories = setOf(PhotoCategory.SCREENSHOT), folder = "WhatsApp Images"),
+            item("p", "2024-01-03", folder = "WhatsApp Images"),
+        )
+        assertEquals(
+            listOf("s2"),
+            select(browse = Browse.ALL, category = CategoryFilter.SCREENSHOTS, folder = "WhatsApp Images", from = shots),
+        )
+    }
+
+    @Test
+    fun folders_largestFirstWithCountsAndWithoutDecidedItems() {
+        val photos = MediaSelection.base(sized, MediaTab.PHOTOS, CategoryFilter.ALL)
+        assertEquals(
+            listOf(
+                FolderSummary("WhatsApp Images", 2, 9_500),
+                FolderSummary("Camera", 3, 650),
+                FolderSummary("Download", 1, 0),
+            ),
+            MediaSelection.folders(photos, emptySet()),
+        )
+        assertEquals(
+            listOf(FolderSummary("Camera", 3, 650), FolderSummary("WhatsApp Images", 1, 500), FolderSummary("Download", 1, 0)),
+            MediaSelection.folders(photos, setOf("big")),
+        )
+    }
+
+    @Test
+    fun folders_skipItemsWithoutAFolder() {
+        assertTrue(MediaSelection.folders(library, emptySet()).isEmpty())
+    }
+
+    @Test
+    fun undecidedBytes_sumsOnlyWhatIsLeft() {
+        val photos = MediaSelection.base(sized, MediaTab.PHOTOS, CategoryFilter.ALL)
+        assertEquals(10_150L, MediaSelection.undecidedBytes(photos, emptySet()))
+        assertEquals(1_150L, MediaSelection.undecidedBytes(photos, setOf("big")))
+    }
+
+    @Test
+    fun all_hasNoNextPeriod() {
+        assertNull(MediaSelection.nextPeriod(sized, emptySet(), Browse.ALL, LocalDate.parse("2026-11-10"), zone))
     }
 }

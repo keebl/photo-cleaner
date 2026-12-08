@@ -83,6 +83,8 @@ class MainActivity : ComponentActivity() {
     private fun PhotoCleanerApp(darkTheme: Boolean, theme: AppTheme, onTheme: (AppTheme) -> Unit, openOnThisDay: Boolean) {
         var state by remember { mutableStateOf(currentState()) }
         var swipeHintSeen by remember { mutableStateOf(prefs.didSeeSwipeHint) }
+        var spaceCardHidden by remember { mutableStateOf(prefs.didDismissSpaceCard) }
+        var chatNoteSeen by remember { mutableStateOf(prefs.didSeeChatNote) }
         var reminder by remember { mutableStateOf(prefs.reminder) }
         val sources = container.sources
         val kind by sources.kind.collectAsState()
@@ -141,7 +143,7 @@ class MainActivity : ComponentActivity() {
                     initialSettings = remember {
                         // The reminder opens the "Op deze dag" deck for today.
                         val saved = prefs.mediaSettings
-                        if (openOnThisDay) saved.copy(tab = MediaTab.PHOTOS, browse = Browse.DAY) else saved
+                        if (openOnThisDay) saved.copy(tab = MediaTab.PHOTOS, browse = Browse.DAY, folder = null) else saved
                     },
                     onSettingsChange = { prefs.mediaSettings = it },
                     sourceMenu = sourceMenu,
@@ -157,6 +159,16 @@ class MainActivity : ComponentActivity() {
                     },
                     pro = pro,
                     onLocked = { showPro = true },
+                    spaceCardHidden = spaceCardHidden,
+                    onHideSpaceCard = {
+                        spaceCardHidden = true
+                        prefs.didDismissSpaceCard = true
+                    },
+                    chatNoteSeen = chatNoteSeen,
+                    onChatNoteSeen = {
+                        chatNoteSeen = true
+                        prefs.didSeeChatNote = true
+                    },
                 )
             },
             trashContent = {
