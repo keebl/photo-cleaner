@@ -263,7 +263,7 @@ Each step ends green on `./gradlew :app:testDebugUnitTest :app:lintDebug` and is
    `MediaInspector.kt`, category filter hidden for NAS. NL + EN strings. Compose tests
    `NasConnectScreenTest`, Settings and header cases. ~2 h
 8. **Privacy promise and docs** — `INTERNET` in the manifest (AC 24),
-   `docs/decisions/0006-android-local-network-access.md`, onboarding strings, `store/play/
+   `docs/adr/0006-android-local-network-access.md`, onboarding strings, `store/play/
    listing.md`, `docs/privacy-policy.md`, `docs/PLAYSTORE.md` (incl. data-safety answer),
    `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `SECURITY.md`, note on `specs/android-app.md`
    AC 21, `CHANGELOG.md`, `CLAUDE.md` test-server command. ~1 h

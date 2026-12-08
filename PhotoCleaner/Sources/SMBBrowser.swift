@@ -1,5 +1,5 @@
-import Foundation
 import AMSMB2
+import Foundation
 
 /// Bladert door een NAS om te tónen welke shares en mappen er zijn, zodat de
 /// gebruiker er één kan kiezen. Los van [[SMBSource]] (de actieve bron): deze
@@ -47,14 +47,18 @@ actor SMBBrowser {
     // MARK: - Verbindingen
 
     private func serverManager() throws -> SMB2Manager {
-        if let serverClient { return serverClient }
+        if let serverClient {
+            return serverClient
+        }
         let m = try makeManager()
         serverClient = m
         return m
     }
 
     private func shareManager(_ share: String) async throws -> SMB2Manager {
-        if let existing = shareClients[share] { return existing }
+        if let existing = shareClients[share] {
+            return existing
+        }
         let m = try makeManager()
         try await m.connectShare(name: share)
         shareClients[share] = m

@@ -1,5 +1,5 @@
-import SwiftUI
 import AVKit
+import SwiftUI
 
 /// Herbruikbare swipe-stapel: één item tegelijk, swipe rechts = behouden, links
 /// = weggooien. Wordt gebruikt voor "Op deze dag", "Random" en "Filmpjes".
@@ -32,7 +32,10 @@ struct ReviewDeck: View {
     private var queue: [PhotoAsset] {
         assets.filter { !keep.contains($0.id) && !trash.contains($0.id) }
     }
-    private var current: PhotoAsset? { queue.first }
+
+    private var current: PhotoAsset? {
+        queue.first
+    }
 
     var body: some View {
         Group {
@@ -61,7 +64,11 @@ struct ReviewDeck: View {
     }
 
     private func inspect(_ asset: PhotoAsset) {
-        if asset.isVideo { playing = asset } else { inspecting = asset }
+        if asset.isVideo {
+            playing = asset
+        } else {
+            inspecting = asset
+        }
     }
 
     private func deck(current: PhotoAsset) -> some View {
@@ -87,7 +94,9 @@ struct ReviewDeck: View {
                 )
                 .id(current.id)
 
-                if !didSeeSwipeHint { swipeCoach }
+                if !didSeeSwipeHint {
+                    swipeCoach
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -261,7 +270,11 @@ struct ReviewDeck: View {
         guard let last = history.popLast() else { return }
         Haptics.tap()
         withAnimation(.snappy) {
-            if last.kept { keep.unkeep(last.id) } else { trash.restore(last.id) }
+            if last.kept {
+                keep.unkeep(last.id)
+            } else {
+                trash.restore(last.id)
+            }
         }
     }
 
@@ -285,8 +298,13 @@ private struct DeckCard: View {
 
     private let threshold: CGFloat = 90
 
-    private var keepProgress: Double { Double(min(max(offset / threshold, 0), 1)) }
-    private var discardProgress: Double { Double(min(max(-offset / threshold, 0), 1)) }
+    private var keepProgress: Double {
+        Double(min(max(offset / threshold, 0), 1))
+    }
+
+    private var discardProgress: Double {
+        Double(min(max(-offset / threshold, 0), 1))
+    }
 
     var body: some View {
         card
@@ -406,7 +424,11 @@ private struct DeckCard: View {
         committing = true
         withAnimation(.easeOut(duration: 0.22)) { offset = keep ? 600 : -600 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            if keep { onKeep() } else { onDiscard() }
+            if keep {
+                onKeep()
+            } else {
+                onDiscard()
+            }
         }
     }
 }
@@ -428,7 +450,9 @@ struct VideoPlayerScreen: View {
     private let swipeThreshold: CGFloat = 90
 
     /// Beslissen kan alleen als er acties zijn meegegeven en we niet al bezig zijn.
-    private var canDecide: Bool { (onKeep != nil || onDiscard != nil) && !committing }
+    private var canDecide: Bool {
+        (onKeep != nil || onDiscard != nil) && !committing
+    }
 
     var body: some View {
         ZStack {
@@ -442,12 +466,16 @@ struct VideoPlayerScreen: View {
                 ProgressView().tint(.white)
             }
 
-            if canDecide { feedback }
+            if canDecide {
+                feedback
+            }
 
             VStack {
                 topBar
                 Spacer()
-                if canDecide { legend }
+                if canDecide {
+                    legend
+                }
             }
         }
         .task {
@@ -552,10 +580,18 @@ struct VideoPlayerScreen: View {
         guard canDecide else { return }
         committing = true
         player?.pause()
-        if keep { Haptics.tap() } else { Haptics.warning() }
+        if keep {
+            Haptics.tap()
+        } else {
+            Haptics.warning()
+        }
         withAnimation(.easeOut(duration: 0.22)) { swipe.width = keep ? 700 : -700 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            if keep { onKeep?() } else { onDiscard?() }
+            if keep {
+                onKeep?()
+            } else {
+                onDiscard?()
+            }
             dismiss()
         }
     }

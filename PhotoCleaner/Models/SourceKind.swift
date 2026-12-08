@@ -6,19 +6,21 @@ enum SourceKind: String, CaseIterable, Identifiable {
     case iphone
     case nas
 
-    var id: String { rawValue }
+    var id: String {
+        rawValue
+    }
 
     var displayName: String {
         switch self {
         case .iphone: return "iPhone-bibliotheek"
-        case .nas:    return "NAS (SMB)"
+        case .nas: return "NAS (SMB)"
         }
     }
 
     var systemImage: String {
         switch self {
         case .iphone: return "iphone"
-        case .nas:    return "externaldrive.connected.to.line.below"
+        case .nas: return "externaldrive.connected.to.line.below"
         }
     }
 }

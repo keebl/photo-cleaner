@@ -18,7 +18,9 @@ final class KeepStore: ObservableObject {
         load()
     }
 
-    func contains(_ id: String) -> Bool { ids.contains(id) }
+    func contains(_ id: String) -> Bool {
+        ids.contains(id)
+    }
 
     func keep(_ id: String) {
         guard !ids.contains(id) else { return }

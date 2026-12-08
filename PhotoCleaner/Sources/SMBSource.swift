@@ -1,8 +1,8 @@
-import UIKit
-import ImageIO
-@preconcurrency import AVFoundation
-import UniformTypeIdentifiers
 import AMSMB2
+@preconcurrency import AVFoundation
+import ImageIO
+import UIKit
+import UniformTypeIdentifiers
 
 enum SMBError: LocalizedError {
     case notConfigured
@@ -11,9 +11,9 @@ enum SMBError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured:      return "Nog geen NAS ingesteld."
-        case .badServer:          return "Ongeldig serveradres."
-        case .connectFailed(let m): return m
+        case .notConfigured: return "Nog geen NAS ingesteld."
+        case .badServer: return "Ongeldig serveradres."
+        case let .connectFailed(m): return m
         }
     }
 }
@@ -43,30 +43,38 @@ final class SMBSource: PhotoSource {
 
     private let thumbnailCache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 200   // voorbeeldjes zijn klein; voorkomt herhaald downloaden
+        cache.countLimit = 200 // voorbeeldjes zijn klein; voorkomt herhaald downloaden
         return cache
     }()
+
     private let hashCache = HashCache(filename: "smbHashes.json")
 
     private let imageExtensions: Set<String> = [
         "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp", "avif",
         // RAW-formaten van veelgebruikte camera's
-        "dng", "cr2", "cr3", "nef", "nrw", "arw", "srf", "sr2", "orf", "rw2", "raf", "pef", "raw"
+        "dng", "cr2", "cr3", "nef", "nrw", "arw", "srf", "sr2", "orf", "rw2", "raf", "pef", "raw",
     ]
     private let videoExtensions: Set<String> = ["mp4", "mov", "m4v", "avi", "hevc", "3gp", "mkv", "m2ts", "mts"]
 
     /// Mappen die we bij het doorzoeken overslaan: verborgen mappen en de speciale
     /// systeemmappen van NAS'en (Synology-thumbnails, prullenbak, snapshots).
     private func isSkippableFolder(_ name: String) -> Bool {
-        if name.hasPrefix(".") { return true }
-        let junk: Set<String> = ["@eaDir", "#recycle", "#snapshot", "@tmp", "@sharesnap", "lost+found"]
+        if name.hasPrefix(".") {
+            return true
+        }
+        let junk: Set = ["@eaDir", "#recycle", "#snapshot", "@tmp", "@sharesnap", "lost+found"]
         return junk.contains(name)
     }
 
     // MARK: - Instellen / verbinden
 
-    var isConfigured: Bool { stateLock.withLock { configuredCreds != nil } }
-    var credentials: SMBCredentials? { stateLock.withLock { configuredCreds } }
+    var isConfigured: Bool {
+        stateLock.withLock { configuredCreds != nil }
+    }
+
+    var credentials: SMBCredentials? {
+        stateLock.withLock { configuredCreds }
+    }
 
     /// Herstelt een eerder opgeslagen configuratie bij het opstarten (verbindt pas
     /// lui bij het eerste gebruik).
@@ -82,10 +90,10 @@ final class SMBSource: PhotoSource {
         try await connector.connectAndValidate(creds, password: password)
         creds.save()
         KeychainStore.set(password, for: SMBCredentials.keychainKey)
-        clearDiskListing(for: creds)   // nieuwe koppeling → verse scan
+        clearDiskListing(for: creds) // nieuwe koppeling → verse scan
         stateLock.withLock { configuredCreds = creds; cachedAll = nil }
         thumbnailCache.removeAllObjects()
-        await pool.drain()             // pool opnieuw opbouwen met de nieuwe gegevens
+        await pool.drain() // pool opnieuw opbouwen met de nieuwe gegevens
     }
 
     /// Verbreekt en wist de configuratie volledig.
@@ -102,7 +110,9 @@ final class SMBSource: PhotoSource {
     // MARK: - Ophalen
 
     func fetchAllPhotos() async -> [PhotoAsset] {
-        if let cached = stateLock.withLock({ cachedAll }) { return cached }
+        if let cached = stateLock.withLock({ cachedAll }) {
+            return cached
+        }
         guard let creds = stateLock.withLock({ configuredCreds }) else { return [] }
 
         // Schijfcache: na de eerste scan is heropenen (of naar 'Dubbelen' gaan)
@@ -129,7 +139,9 @@ final class SMBSource: PhotoSource {
         var assets: [PhotoAsset] = []
         var level = [creds.normalizedFolder]
         while !level.isEmpty {
-            if Task.isCancelled { return assets }
+            if Task.isCancelled {
+                return assets
+            }
             let dirs = level
             let found = await withTaskGroup(of: (files: [PhotoAsset], subs: [String]).self) { group in
                 for dir in dirs {
@@ -141,7 +153,9 @@ final class SMBSource: PhotoSource {
                 }
                 var files: [PhotoAsset] = []
                 var subs: [String] = []
-                for await result in group { files += result.files; subs += result.subs }
+                for await result in group {
+                    files += result.files; subs += result.subs
+                }
                 return (files: files, subs: subs)
             }
             assets += found.files
@@ -153,7 +167,8 @@ final class SMBSource: PhotoSource {
 
     /// Lijst één map (niet-recursief) en verdeel in bestanden en submappen.
     private func listDirectory(_ manager: SMB2Manager, path: String)
-        async -> (files: [PhotoAsset], subs: [String]) {
+        async -> (files: [PhotoAsset], subs: [String])
+    {
         guard let entries = try? await manager.contentsOfDirectory(atPath: path, recursive: false)
         else { return ([], []) }
         var files: [PhotoAsset] = []
@@ -161,7 +176,9 @@ final class SMBSource: PhotoSource {
         for entry in entries {
             guard let p = entry.path else { continue }
             if entry.isDirectory {
-                if !isSkippableFolder(entry.name ?? "") { subs.append(p) }
+                if !isSkippableFolder(entry.name ?? "") {
+                    subs.append(p)
+                }
             } else if let asset = makeAsset(from: entry) {
                 files.append(asset)
             }
@@ -176,10 +193,13 @@ final class SMBSource: PhotoSource {
 
         var result: [PhotoAsset] = []
         for id in ids {
-            if let hit = byID[id] { result.append(hit); continue }
+            if let hit = byID[id] {
+                result.append(hit); continue
+            }
             guard let kind = kind(forPath: id) else { continue }
             if let client = try? await connector.client(),
-               let attrs = try? await client.attributesOfItem(atPath: id) {
+               let attrs = try? await client.attributesOfItem(atPath: id)
+            {
                 result.append(PhotoAsset(
                     id: id,
                     kind: kind,
@@ -241,7 +261,9 @@ final class SMBSource: PhotoSource {
     private static let thumbnailPrefixBytes = 512 * 1024
 
     func loadThumbnail(for asset: PhotoAsset, targetSize: CGSize) async -> UIImage? {
-        if let cached = cachedThumbnail(for: asset, targetSize: targetSize) { return cached }
+        if let cached = cachedThumbnail(for: asset, targetSize: targetSize) {
+            return cached
+        }
 
         let maxPixel = Int(max(targetSize.width, targetSize.height))
 
@@ -273,7 +295,8 @@ final class SMBSource: PhotoSource {
         // decoderen; anders alleen een reeds ingebedde miniatuur gebruiken.
         let wholeFileFits = asset.byteSize > 0 && asset.byteSize <= Int64(Self.thumbnailPrefixBytes)
         if let prefix = await readData(path: asset.id, maxBytes: Self.thumbnailPrefixBytes),
-           let image = Self.imageThumbnail(from: prefix, maxPixel: maxPixel, allowFullDecode: wholeFileFits) {
+           let image = Self.imageThumbnail(from: prefix, maxPixel: maxPixel, allowFullDecode: wholeFileFits)
+        {
             return image
         }
         // Geen ingebedde miniatuur (bijv. sommige HEIC) → toch het hele bestand.
@@ -290,7 +313,7 @@ final class SMBSource: PhotoSource {
             kCGImageSourceCreateThumbnailFromImageIfAbsent: allowFullDecode,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixel,
-            kCGImageSourceShouldCacheImmediately: true
+            kCGImageSourceShouldCacheImmediately: true,
         ]
         guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary) else { return nil }
         return UIImage(cgImage: cg)
@@ -319,7 +342,7 @@ final class SMBSource: PhotoSource {
             let loader = SMBVideoLoader(path: asset.id, size: asset.byteSize, contentType: contentType) { path, offset, length in
                 guard length > 0 else { return Data() }
                 return await pool.withConnection { client in
-                    try await client.contents(atPath: path, range: offset..<(offset + Int64(length)))
+                    try await client.contents(atPath: path, range: offset ..< (offset + Int64(length)))
                 }
             }
             avAsset.resourceLoader.setDelegate(loader, queue: Self.loaderQueue)
@@ -333,7 +356,7 @@ final class SMBSource: PhotoSource {
 
             var resumed = false
             generator.generateCGImagesAsynchronously(forTimes: [NSValue(time: time)]) { _, cg, _, _, _ in
-                _ = (loader, avAsset, generator)   // vasthouden tijdens het genereren
+                _ = (loader, avAsset, generator) // vasthouden tijdens het genereren
                 guard !resumed else { return }
                 resumed = true
                 cont.resume(returning: cg.map { UIImage(cgImage: $0) })
@@ -363,7 +386,9 @@ final class SMBSource: PhotoSource {
     /// bestandsnamen die tussen sessies gelijk moeten blijven.
     private static func stableHash(_ s: String) -> String {
         var h: UInt64 = 5381
-        for b in s.utf8 { h = (h &* 33) ^ UInt64(b) }
+        for b in s.utf8 {
+            h = (h &* 33) ^ UInt64(b)
+        }
         return String(h, radix: 16)
     }
 
@@ -384,7 +409,9 @@ final class SMBSource: PhotoSource {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("smb", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let dest = dir.appendingPathComponent(safeFilename(for: asset))
-        if FileManager.default.fileExists(atPath: dest.path) { return dest }
+        if FileManager.default.fileExists(atPath: dest.path) {
+            return dest
+        }
         guard let data = await readData(path: asset.id) else { return nil }
         do { try data.write(to: dest, options: .atomic); return dest } catch { return nil }
     }
@@ -398,7 +425,9 @@ final class SMBSource: PhotoSource {
     // MARK: - Perceptual hash
 
     func perceptualHash(for asset: PhotoAsset) async -> UInt64? {
-        if let cached = hashCache.hash(for: asset.id, modifiedAt: asset.modificationDate) { return cached }
+        if let cached = hashCache.hash(for: asset.id, modifiedAt: asset.modificationDate) {
+            return cached
+        }
         guard let image = await loadThumbnail(for: asset, targetSize: CGSize(width: 64, height: 64)),
               let cg = image.cgImage,
               let hash = ImageHashing.dHash(cg) else { return nil }
@@ -431,7 +460,7 @@ final class SMBSource: PhotoSource {
     private func readData(path: String, maxBytes: Int? = nil) async -> Data? {
         await pool.withConnection { client in
             if let maxBytes {
-                return try await client.contents(atPath: path, range: 0..<Int64(maxBytes))
+                return try await client.contents(atPath: path, range: 0 ..< Int64(maxBytes))
             }
             return try await client.contents(atPath: path)
         }
@@ -443,8 +472,12 @@ final class SMBSource: PhotoSource {
 
     private func kind(forPath path: String) -> MediaKind? {
         let ext = (path as NSString).pathExtension.lowercased()
-        if imageExtensions.contains(ext) { return .photo }
-        if videoExtensions.contains(ext) { return .video }
+        if imageExtensions.contains(ext) {
+            return .photo
+        }
+        if videoExtensions.contains(ext) {
+            return .video
+        }
         return nil
     }
 
@@ -502,7 +535,7 @@ final class SMBSource: PhotoSource {
     /// koppeling en foto's blijven ongemoeid; de volgende scan/preview komt vers van
     /// de NAS. Handig om te testen of een echt-verse start soepel is.
     func clearCaches() {
-        invalidateCache()                 // geheugen- en schijf-mappenlijst
+        invalidateCache() // geheugen- en schijf-mappenlijst
         thumbnailCache.removeAllObjects() // previews in geheugen
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         try? FileManager.default.removeItem(at: caches.appendingPathComponent("smbThumbs", isDirectory: true))
@@ -516,16 +549,20 @@ private actor SMBGate {
     private var inUse = 0
     private var waiters: [CheckedContinuation<Void, Never>] = []
 
-    init(max: Int) { self.maxCount = Swift.max(1, max) }
+    init(max: Int) {
+        maxCount = Swift.max(1, max)
+    }
 
     func acquire() async {
-        if inUse < maxCount { inUse += 1; return }
+        if inUse < maxCount {
+            inUse += 1; return
+        }
         await withCheckedContinuation { waiters.append($0) }
     }
 
     func release() {
         if !waiters.isEmpty {
-            waiters.removeFirst().resume()   // slot wordt doorgegeven
+            waiters.removeFirst().resume() // slot wordt doorgegeven
         } else {
             inUse = Swift.max(0, inUse - 1)
         }
@@ -542,15 +579,17 @@ private final class SMBVideoLoader: NSObject, AVAssetResourceLoaderDelegate, @un
     private let read: @Sendable (String, Int64, Int) async -> Data?
 
     init(path: String, size: Int64, contentType: String,
-         read: @escaping @Sendable (String, Int64, Int) async -> Data?) {
+         read: @escaping @Sendable (String, Int64, Int) async -> Data?)
+    {
         self.path = path
         self.size = size
         self.contentType = contentType
         self.read = read
     }
 
-    func resourceLoader(_ resourceLoader: AVAssetResourceLoader,
-                        shouldWaitForLoadingOfRequestedResource loadingRequest: AVAssetResourceLoadingRequest) -> Bool {
+    func resourceLoader(_: AVAssetResourceLoader,
+                        shouldWaitForLoadingOfRequestedResource loadingRequest: AVAssetResourceLoadingRequest) -> Bool
+    {
         if let info = loadingRequest.contentInformationRequest {
             info.contentType = contentType
             info.contentLength = size
@@ -570,7 +609,9 @@ private final class SMBVideoLoader: NSObject, AVAssetResourceLoaderDelegate, @un
             var pos = offset
             var remaining = length
             while remaining > 0 {
-                if loadingRequest.isCancelled { return }
+                if loadingRequest.isCancelled {
+                    return
+                }
                 let chunk = Swift.min(remaining, 4 * 1024 * 1024)
                 guard let data = await read(path, pos, chunk), !data.isEmpty else {
                     if !loadingRequest.isCancelled {
@@ -578,13 +619,19 @@ private final class SMBVideoLoader: NSObject, AVAssetResourceLoaderDelegate, @un
                     }
                     return
                 }
-                if loadingRequest.isCancelled { return }
+                if loadingRequest.isCancelled {
+                    return
+                }
                 dataRequest.respond(with: data)
                 pos += Int64(data.count)
                 remaining -= data.count
-                if data.count < chunk { break }   // einde bestand
+                if data.count < chunk {
+                    break
+                } // einde bestand
             }
-            if !loadingRequest.isCancelled { loadingRequest.finishLoading() }
+            if !loadingRequest.isCancelled {
+                loadingRequest.finishLoading()
+            }
         }
         return true
     }
@@ -602,7 +649,7 @@ private actor SMBPool {
 
     init(connector: SMBConnector, max: Int) {
         self.connector = connector
-        self.maxConnections = Swift.max(1, max)
+        maxConnections = Swift.max(1, max)
     }
 
     /// Leent een verbinding, voert `body` uit en geeft de verbinding daarna terug.
@@ -622,10 +669,14 @@ private actor SMBPool {
     }
 
     private func acquire() async -> SMB2Manager? {
-        if let client = idle.popLast() { return client }
+        if let client = idle.popLast() {
+            return client
+        }
         if created < maxConnections {
             created += 1
-            if let client = try? await connector.makeConnectedClient() { return client }
+            if let client = try? await connector.makeConnectedClient() {
+                return client
+            }
             created -= 1
             return nil
         }
@@ -678,8 +729,12 @@ private actor SMBConnector {
 
     /// Levert een verbonden client; verbindt lui op basis van de bewaarde gegevens.
     func client() async throws -> SMB2Manager {
-        if let client { return client }
-        if let connecting { return try await connecting.value }
+        if let client {
+            return client
+        }
+        if let connecting {
+            return try await connecting.value
+        }
         guard let creds else { throw SMBError.notConfigured }
 
         let task = Task { () throws -> SMB2Manager in

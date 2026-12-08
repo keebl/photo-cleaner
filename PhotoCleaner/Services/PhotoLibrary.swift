@@ -4,11 +4,13 @@ import SwiftUI
 /// Vereenvoudigde weergave van de toegangsstatus tot de fotobibliotheek.
 enum LibraryAccess {
     case notDetermined
-    case authorized   // volledige toegang
-    case limited      // gebruiker koos een selectie foto's
+    case authorized // volledige toegang
+    case limited // gebruiker koos een selectie foto's
     case denied
 
-    var canReadPhotos: Bool { self == .authorized || self == .limited }
+    var canReadPhotos: Bool {
+        self == .authorized || self == .limited
+    }
 }
 
 /// Beheert de toestemming voor de fotobibliotheek.

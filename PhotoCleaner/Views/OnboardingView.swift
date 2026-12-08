@@ -24,7 +24,7 @@ struct OnboardingView: View {
              text: "Weggegooide foto's blijven 30 dagen in de prullenbak — één tik om iets ongedaan te maken. Foto's die je behoudt, komen niet meer langs."),
         Page(icon: "externaldrive.badge.plus", tint: .blue,
              title: "iPhone of NAS",
-             text: "Werk met je iPhone-bibliotheek, of koppel je NAS rechtstreeks in de app via SMB. Je wachtwoord blijft veilig op je toestel.")
+             text: "Werk met je iPhone-bibliotheek, of koppel je NAS rechtstreeks in de app via SMB. Je wachtwoord blijft veilig op je toestel."),
     ]
 
     var body: some View {

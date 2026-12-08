@@ -9,8 +9,13 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 - Build: `xcodebuild build -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO`
 - Run on simulator (after a build): `xcrun simctl install booted com.guus.photocleaner` then `xcrun simctl launch booted com.guus.photocleaner` (locate the built `.app` under DerivedData/.../Build/Products/Debug-iphonesimulator/)
 - Run on device / in Xcode: `open PhotoCleaner.xcodeproj`, pick a target, press ▶︎
-- Test (iOS unit, `PhotoCleanerTests`, Swift Testing; since 2026-11-14): `xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO | xcbeautify -q`
+- Test (iOS unit, `PhotoCleanerTests`, Swift Testing; since 2026-11-14): `xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' | xcbeautify -q`
 - Test (one iOS test): add `-only-testing:PhotoCleanerTests/DuplicateDetectorTests` to the command above
+- Check (fast, only the suites a change touches): `/Users/guus/.claude/bin/heavy xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:PhotoCleanerTests/<Suite>`
+  (one `-only-testing:` per touched suite: the `struct` name, e.g. `ProGateTests`, not the file name, which runs 0 tests and still passes; a change to the project file, the scheme or
+  shared code runs the full check). Run `heavy` alone on its line: piped, it runs inside the sandbox and SwiftPM fails
+  with `permissionDenied`.
+- Check (full: CI, the CI fallback and a release): `/Users/guus/.claude/bin/heavy xcodebuild test -project PhotoCleaner.xcodeproj -scheme PhotoCleaner -destination 'platform=iOS Simulator,name=iPhone 17'`
 - Typecheck: covered by `xcodebuild build` (no separate step for Swift)
 - Lint / format: `swiftformat --lint PhotoCleaner` / `swiftformat PhotoCleaner`
 - Screenshot (UI check): `xcrun simctl io booted screenshot /tmp/shot.png`
@@ -27,6 +32,9 @@ in `android/` (`specs/android-app.md`, ADR-0005).
   :app:lintRelease :app:bundleRelease :app:assembleMinifiedCheck`
 - Build: `./gradlew :app:assembleDebug`
 - Test (unit): `./gradlew :app:testDebugUnitTest`
+- Check (fast, only the test classes a change touches): `/Users/guus/.claude/bin/heavy ./gradlew :app:testDebugUnitTest --tests 'com.guus.photocleaner.service.ProEntitlementTest'`
+  (one `--tests` per touched class; Gradle files or shared code: the full check)
+- Check (full: CI, the CI fallback and a release): `/Users/guus/.claude/bin/heavy ./gradlew :app:testDebugUnitTest :app:lintDebug`
 - Test (instrumented, emulator running): `./gradlew :app:connectedDebugAndroidTest`
 - Lint: `./gradlew :app:lintDebug` (report in `app/build/reports/lint-results-debug.txt`)
 - Start emulator: `$ANDROID_HOME/emulator/emulator -avd pc_api36 -no-snapshot-save -no-audio &`
@@ -50,7 +58,7 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 
 ## Tools
 <!-- One line per service: job: service — how Claude reaches it — the name here. Services and access paths: `_workbench/standard/toolbox.json`. No keys, tokens or e-mail addresses. -->
-- Code, pull requests, issues, Actions: GitHub — `gh` CLI (checked 2026-11-14) — `keebl/photocleaner` (public, default branch `main`)
+- Code, pull requests, issues, Actions: GitHub — `gh` CLI (checked 2026-11-14) — `keebl/photo-cleaner` (public, default branch `main`; renamed from `photocleaner` on 2026-12-04, GitHub redirects the old URLs)
 - iOS signing, TestFlight, App Store: Apple Developer / App Store Connect — browser `appstoreconnect.apple.com` — none yet: Apple Developer is not enrolled (toolbox, 2026-11-14); bundle ID will be `com.guus.photocleaner`
 - Android releases and store listing: Google Play Console — browser `play.google.com/console` — not looked up: the built-in browser is not signed in (2026-11-14); package name `com.guus.photocleaner`, organisation account verification pending (STATUS.md)
 - Static analysis on pull requests: SonarCloud — browser `sonarcloud.io` (results arrive as PR comments) — project `keebl_photocleaner` (public repo, automatic analysis; seen on PR 4, 2026-11-14)
@@ -60,8 +68,9 @@ in `android/` (`specs/android-app.md`, ADR-0005).
   test target and CI). A local copy in `xcuserdata/` can show up as a second scheme: delete the local one.
 - `PhotoCleanerTests` was added to `project.pbxproj` by hand (IDs `AA…0101`–`AA…010B`); prefer Xcode or
   XcodeGen for further target changes.
-- Existing code does not pass `swiftformat` yet (30/33 files). Run `swiftformat PhotoCleaner`
-  once as its own commit before relying on the format hook.
+- `swiftformat PhotoCleaner` cannot write files inside Claude's Bash sandbox ("Failed to write
+  file"); format per file through stdin instead: `swiftformat stdin --stdinpath <f> < <f>`, then
+  write the output back (2026-12-01, PR 23).
 - Left screen edge reserves touches ~2s for the iOS back-gesture ("system gesture gate"
   log is benign). Keep tap targets away from the left edge in review views.
 - Android: `compileSdk` is 37 because current AndroidX/Compose releases require it;
@@ -86,6 +95,9 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 - Android Pro sheet shows "Google Play can't be reached" on the emulator and in debug builds:
   Play only returns `pro_lifetime` to a Play-installed build once the product exists. Test the
   sheet with `FakeBilling` (`ProSheetTest`); real purchases need internal testing.
+- iOS tests must run without `CODE_SIGNING_ALLOWED=NO`: unsigned, StoreKit's `SKTestSession`
+  serves no products ("Error updating Storefront … Sandbox, USA") and `ProStoreTests` fail
+  (2026-12-03, iOS Pro step 9b).
 - Simulator test results can be contaminated if someone else taps the same simulator while
   Claude tests — re-test as the sole operator before concluding a feature is broken.
 
@@ -97,6 +109,6 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 ## Where to look
 - `STATUS.md` — current state and next steps
 - `docs/PRODUCT.md` — scope, users, non-goals
-- `docs/ARCHITECTURE.md` and `docs/decisions/` — why things are the way they are
+- `docs/ARCHITECTURE.md` and `docs/adr/` — why things are the way they are
 - `specs/` — feature specs (written by `/new-feature`)
 - `docs/APPSTORE.md` — App Store submission notes; `docs/INSTALL-OP-TELEFOON.md` — sideload guide

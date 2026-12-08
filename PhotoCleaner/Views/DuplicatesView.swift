@@ -5,16 +5,18 @@ final class DuplicatesViewModel: ObservableObject {
     enum Mode: String, CaseIterable, Identifiable {
         case exact = "Exact"
         case similar = "Lijkend"
-        var id: String { rawValue }
+        var id: String {
+            rawValue
+        }
     }
 
     @Published var mode: Mode = ProcessInfo.processInfo.environment["START_DUP_MODE"] == "similar" ? .similar : .exact
     @Published private(set) var exactGroups: [DuplicateGroup] = []
     @Published private(set) var similarGroups: [DuplicateGroup] = []
-    @Published private(set) var isLoading = false          // eerste (exacte) scan
-    @Published private(set) var hasScanned = false          // eenmaal geladen? dan niet meer blanken
-    @Published private(set) var isRefreshing = false        // handmatige 'opnieuw scannen'
-    @Published private(set) var isScanningSimilar = false   // zwaardere perceptuele scan
+    @Published private(set) var isLoading = false // eerste (exacte) scan
+    @Published private(set) var hasScanned = false // eenmaal geladen? dan niet meer blanken
+    @Published private(set) var isRefreshing = false // handmatige 'opnieuw scannen'
+    @Published private(set) var isScanningSimilar = false // zwaardere perceptuele scan
     @Published private(set) var scanProgress: Double = 0
 
     private let source: PhotoSource
@@ -73,7 +75,9 @@ final class DuplicatesViewModel: ObservableObject {
         defer { isRefreshing = false }
         source.invalidateCache()
         await scan(excluding: hidden)
-        if mode == .similar { ensureSimilarLoaded() }
+        if mode == .similar {
+            ensureSimilarLoaded()
+        }
     }
 
     /// Start (indien nodig) de perceptuele scan als annuleerbare achtergrondtaak.
@@ -109,7 +113,9 @@ final class DuplicatesViewModel: ObservableObject {
         hashed.reserveCapacity(toScan.count)
 
         for (index, asset) in toScan.enumerated() {
-            if Task.isCancelled { return }
+            if Task.isCancelled {
+                return
+            }
             if let hash = await source.perceptualHash(for: asset) {
                 hashed.append((asset, hash))
             }
@@ -120,11 +126,13 @@ final class DuplicatesViewModel: ObservableObject {
             }
         }
 
-        if Task.isCancelled { return }
+        if Task.isCancelled {
+            return
+        }
         scanProgress = 1
         similarGroups = await enrich(PerceptualDetector.group(hashed, maxDistance: 8))
         similarComputed = true
-        source.flushCaches()   // hashes bewaren voor een supersnelle volgende scan
+        source.flushCaches() // hashes bewaren voor een supersnelle volgende scan
     }
 
     /// Vult de bestandsgrootte aan voor álléén de gegroepeerde foto's (weinig) en
@@ -147,6 +155,7 @@ struct DuplicatesView: View {
     let source: PhotoSource
 
     @EnvironmentObject private var trash: TrashStore
+    @EnvironmentObject private var pro: ProStore
     @StateObject private var vm: DuplicatesViewModel
 
     @State private var inspecting: PhotoAsset?
@@ -162,10 +171,19 @@ struct DuplicatesView: View {
     }
 
     private func inspect(_ asset: PhotoAsset) {
-        if asset.isVideo { playing = asset } else { inspecting = asset }
+        if asset.isVideo {
+            playing = asset
+        } else {
+            inspecting = asset
+        }
     }
 
     private func resolve(_ group: DuplicateGroup, keepIDs: Set<String>) {
+        // The scan and its results are free; discarding needs Pro (AC 6).
+        guard ProGate.allowsDuplicateDiscard(pro.state) else {
+            pro.showSheet()
+            return
+        }
         Haptics.warning()
         for asset in group.all where !keepIDs.contains(asset.id) {
             trash.mark(asset, reason: vm.mode == .exact ? "Dubbel" : "Lijkend")
@@ -202,11 +220,17 @@ struct DuplicatesView: View {
         }
         .task {
             await vm.scan(excluding: trash.trashedIDs)
-            if vm.mode == .similar { vm.ensureSimilarLoaded() }
+            if vm.mode == .similar {
+                vm.ensureSimilarLoaded()
+            }
         }
         .onChange(of: vm.mode) { _, newValue in
             visibleCount = Self.batchSize
-            if newValue == .similar { vm.ensureSimilarLoaded() } else { vm.cancelSimilar() }
+            if newValue == .similar {
+                vm.ensureSimilarLoaded()
+            } else {
+                vm.cancelSimilar()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .photoLibraryDidChange)) { _ in
             Task { await vm.scan(excluding: trash.trashedIDs) }
@@ -278,6 +302,7 @@ struct DuplicatesView: View {
                 DuplicateGroupCell(
                     group: group,
                     source: source,
+                    discardLocked: !ProGate.allowsDuplicateDiscard(pro.state),
                     onInspect: { inspect($0) },
                     onResolve: { keepIDs in resolve(group, keepIDs: keepIDs) }
                 )
@@ -303,23 +328,28 @@ struct DuplicatesView: View {
 private struct DuplicateGroupCell: View {
     let group: DuplicateGroup
     let source: PhotoSource
+    let discardLocked: Bool
     var onInspect: (PhotoAsset) -> Void
     var onResolve: (_ keepIDs: Set<String>) -> Void
 
     /// De aangevinkte exemplaren die behouden blijven. Standaard alleen de 'beste'.
     @State private var keptIDs: Set<String>
 
-    init(group: DuplicateGroup, source: PhotoSource,
+    init(group: DuplicateGroup, source: PhotoSource, discardLocked: Bool,
          onInspect: @escaping (PhotoAsset) -> Void,
-         onResolve: @escaping (Set<String>) -> Void) {
+         onResolve: @escaping (Set<String>) -> Void)
+    {
         self.group = group
         self.source = source
+        self.discardLocked = discardLocked
         self.onInspect = onInspect
         self.onResolve = onResolve
         _keptIDs = State(initialValue: [group.keep.id])
     }
 
-    private var deleteCount: Int { group.all.count - keptIDs.count }
+    private var deleteCount: Int {
+        group.all.count - keptIDs.count
+    }
 
     private var reclaimable: Int64 {
         group.all.filter { !keptIDs.contains($0.id) }.reduce(0) { $0 + $1.byteSize }
@@ -340,7 +370,7 @@ private struct DuplicateGroupCell: View {
                 onResolve(keptIDs)
             } label: {
                 Label(deleteCount == 1 ? "Gooi 1 weg" : "Gooi \(deleteCount) weg",
-                      systemImage: "trash")
+                      systemImage: discardLocked ? "lock.fill" : "trash")
             }
             .disabled(deleteCount == 0)
         } header: {
@@ -386,7 +416,11 @@ private struct DuplicateGroupCell: View {
     private func keepToggle(_ asset: PhotoAsset, isKept: Bool) -> some View {
         Button {
             Haptics.tap()
-            if isKept { keptIDs.remove(asset.id) } else { keptIDs.insert(asset.id) }
+            if isKept {
+                keptIDs.remove(asset.id)
+            } else {
+                keptIDs.insert(asset.id)
+            }
         } label: {
             Image(systemName: isKept ? "checkmark.circle.fill" : "circle")
                 .font(.title2)

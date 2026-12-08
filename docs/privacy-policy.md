@@ -1,6 +1,6 @@
 # PhotoCleaner — Privacy Policy / Privacybeleid
 
-Last updated / Laatst bijgewerkt: 2026-11-15
+Last updated / Laatst bijgewerkt: 2026-12-03
 
 [English](#english) · [Nederlands](#nederlands)
 
@@ -27,7 +27,10 @@ device, except for the traffic between your phone and the NAS you link yourself.
   Buy. Google Play handles the payment and your Google account under
   [Google's privacy policy](https://policies.google.com/privacy). The app receives only
   whether Pro is owned (purchased, pending or not), with the purchase token Google Play
-  gives to confirm it; it never sees your name, e-mail address or payment details.
+  gives to confirm it; it never sees your name, e-mail address or payment details. On
+  iPhone the App Store does the same under
+  [Apple's privacy policy](https://www.apple.com/legal/privacy/); the app receives only
+  whether Pro is owned, as StoreKit reports it.
 
 ### What the app stores, and where
 Only on your device, in the app's private storage:
@@ -67,7 +70,7 @@ The app is not directed at children and collects no data from anyone.
 
 ### Changes and contact
 Changes to this policy are published at this address, with a new date at the top.
-Questions: open an issue at https://github.com/keebl/photocleaner/issues or use the
+Questions: open an issue at https://github.com/keebl/photo-cleaner/issues or use the
 contact address on the app's Google Play page.
 
 ---
@@ -93,7 +96,10 @@ verlaten, behalve het verkeer tussen je telefoon en de NAS die je zelf koppelt.
   Kopen tikt. Google Play regelt de betaling en je Google-account volgens
   [het privacybeleid van Google](https://policies.google.com/privacy). De app krijgt alleen
   te horen of je Pro hebt (gekocht, in behandeling of niet), met het aankoopbewijs (token)
-  dat Google Play daarvoor geeft; ze ziet nooit je naam, e-mailadres of betaalgegevens.
+  dat Google Play daarvoor geeft; ze ziet nooit je naam, e-mailadres of betaalgegevens. Op
+  de iPhone doet de App Store hetzelfde volgens
+  [het privacybeleid van Apple](https://www.apple.com/nl/legal/privacy/); de app krijgt
+  alleen te horen of je Pro hebt, zoals StoreKit dat meldt.
 
 ### Wat de app bewaart, en waar
 Alleen op je toestel, in de afgeschermde opslag van de app:
@@ -136,5 +142,5 @@ De app is niet op kinderen gericht en verzamelt van niemand gegevens.
 
 ### Wijzigingen en contact
 Wijzigingen in dit beleid worden op dit adres gepubliceerd, met een nieuwe datum bovenaan.
-Vragen: maak een issue aan op https://github.com/keebl/photocleaner/issues of gebruik het
+Vragen: maak een issue aan op https://github.com/keebl/photo-cleaner/issues of gebruik het
 contactadres op de Google Play-pagina van de app.

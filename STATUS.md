@@ -1,10 +1,12 @@
 # Status — PhotoCleaner
 
-Last updated: 2026-11-25
+Last updated: 2026-12-01
 
 ## Now
 - Play screenshots retaken with real Pexels stock photos (PR 18, merged 2026-11-25;
-  `store/play/photos.md`); submitted for review on 2026-11-27 (Next 0).
+  `store/play/photos.md`); submitted for review on 2026-11-27 and approved: submission 2
+  ("Winkelvermelding") shows "Gepubliceerd" in the Console's submission activity (read
+  2026-11-30); nothing pending review.
 - Android app built on branch `feat/android-app` (`specs/android-app.md` steps 1–13 done):
   all v1 features, release bundle configuration, store assets (`store/play/`), privacy
   policy and `docs/PLAYSTORE.md`. Merged to `main` (PR 1).
@@ -15,6 +17,11 @@ Last updated: 2026-11-25
 - Android Pro unlock built (`specs/pro-unlock.md` steps 1–7), merged to `main` (PR 7): Play Billing 9.1.0, entitlement cache, Pro sheet, Settings row, locks on
   the media tab and duplicate discard; version 1.0 (2). Tested with `FakeBilling` (unit and
   emulator) and against Play on a real phone (step 8 passed 2026-11-25, Next 3).
+- iOS Pro unlock built on `feat/pro-unlock` (`specs/pro-unlock.md` step 9a–9d, 2026-12-03):
+  StoreKit 2 `ProStore`, entitlement cache, Pro sheet, Settings section, locks on the media
+  tab, browse modes, period navigation, grid and duplicate discard; same free tier for the
+  NAS. Tested with Swift Testing and `SKTestSession` (`Products.storekit`); not yet against
+  App Store Connect (no Apple Developer enrolment).
 - Play organisation account verification pending (Guus).
 - Android 1.0 (2) with `BILLING` published to Play internal testing on 2026-11-16 (1.0 (1) was
   there since 2026-11-11). Review warning only: no native debug symbols uploaded.
@@ -38,13 +45,17 @@ Last updated: 2026-11-25
 ## Next
 0. Play screenshots (2026-11-27): the 5 new en-US phone screenshots (real Pexels photos) replace
    the old ones in the default listing, order deck, grid, duplicates, trash, settings; AI-items
-   declaration 'Items niet labelen'; submitted for review by Guus ("Wijzigingen worden
-   beoordeeld", managed publishing off, so live once approved). Uploaded from the built-in
+   declaration 'Items niet labelen'; submitted for review by Guus and approved ("Gepubliceerd",
+   read 2026-11-30): live in the default listing. Uploaded from the built-in
    browser by a page script fetching the files from the public repo; mission control ruled that
    route out afterwards, so a next upload uses fastlane supply with a Play service account (not
    set up). Auto mode refuses Claude's clicks on the AI declaration and on submit for review: those
    stay Guus's clicks. `screenshots/nl/` waits for the nl-NL translation.
-1. Play review approved and Pro step 8 passed (2026-11-25). Next: the signed bundle 1.0 (3).
+1. Play review approved and Pro step 8 passed (2026-11-25). Signed bundle 1.0 (3) built on
+   2026-12-01 by Claude in the Terminal panel (lintRelease + bundleRelease green, `jarsigner -verify`
+   ok, 8.7 MB); Guus uploaded it to closed test "Alpha" on 2026-12-01: release 3 (1.0) is in
+   Google's review ("Wordt beoordeeld", 178 countries); 2 (1.0) stays available meanwhile.
+   Next: once approved, check it on a tester phone, then promote to production (an ask).
    Still open in the Console: nl-NL listing translation (`store/play/listing.md`,
    `screenshots/nl/`), DSA trader status.
    Before production: Guus builds the signed bundle 1.0 (3) (versionCode 3 on `main`) in his
@@ -70,14 +81,17 @@ Last updated: 2026-11-25
    2026-11-25), covered only by the `FakeBilling` tests. The remaining checks passed too
    (Guus via mission control, 2026-11-25): price shown, cancel, declined card,
    acknowledgement after 10 minutes, offline start, buy again. Result: Pro step 8 passed.
-4. Pro step 9: iOS StoreKit 2 round (`specs/pro-unlock.md`); decide first whether the NAS
-   source is free or Pro on iOS (Open questions).
+4. Pro step 9 (iOS StoreKit 2) built 2026-12-03, see Now. Left: create `pro_lifetime` in
+   App Store Connect once enrolled (`docs/APPSTORE.md`) and test with a sandbox account via
+   TestFlight. NAS is free on both platforms with the free-tier limits (decided 2026-12-01);
+   no Android test covers NAS + free yet.
 5. Guus: try the Android NAS source on a phone against the real NAS (Synology), incl. a
    `.local` name, a large folder and HEIC/RAW files; decide the Play data-safety answer for
    NAS traffic (`docs/PLAYSTORE.md`).
 6. Test the Android app on a physical phone (so far emulator only, API 36): partial access,
    system trash dialog, reminder timing, video playback.
-7. iOS: run `swiftformat PhotoCleaner` once as its own commit (scheme shared and CI added 2026-11-14).
+7. Done 2026-12-01: `swiftformat PhotoCleaner` applied as its own change (PR 23, squash-merged;
+   lint 0/33, 11 iOS tests and CI green). The format hook can be relied on now.
 
 ## Blocked / open questions
 - README's architecture section names `NASFolderSource`, but the code implements `SMBSource`.
@@ -102,15 +116,16 @@ Last updated: 2026-11-25
    except to the user's NAS".
 
 ## Recent decisions
+- 2026-12-01 — NAS source is free on iOS and Android, under the same free-tier limits as the phone library (`specs/pro-unlock.md` Open questions)
 - 2026-11-25 — Pro: AC 15 (refund with revoke locks Pro) not tested against Play; `FakeBilling` tests suffice (Guus)
 - 2026-11-15 — Android Pro: `ACCESS_NETWORK_STATE` stays removed with Play Billing; its usage logger then drops its events (spec Plan, step 1 finding)
 - 2026-11-11 — Monetization: one-time €4.99 "PhotoCleaner Pro", today's "Op deze dag" stays free (`specs/pro-unlock.md`; on `main` since 2026-11-15)
-- 2026-11-14 — Android NAS: local network only, `INTERNET` added — see `docs/decisions/0006-android-local-network-access.md`
+- 2026-11-14 — Android NAS: local network only, `INTERNET` added — see `docs/adr/0006-android-local-network-access.md`
 - 2026-11-14 — Android NAS: smbj + rapid7 dcerpc (share list as on iOS); NAS items deleted permanently after confirmation (`specs/android-nas.md`)
 - 2026-11-10 — Android: "Op deze dag" includes this year's photos (iOS parity); spec AC 4 updated.
 - 2026-11-10 — Android: `RECEIVE_BOOT_COMPLETED` allowed so the reminder survives a reboot; spec AC 21 updated.
-- 2026-11-10 — Native Android app in `android/`, no shared code — see `docs/decisions/0005-native-android-app.md`
-- 2026-11-08 — Adopted the project standard — see `docs/decisions/0001-record-architecture-decisions.md`
+- 2026-11-10 — Native Android app in `android/`, no shared code — see `docs/adr/0005-native-android-app.md`
+- 2026-11-08 — Adopted the project standard — see `docs/adr/0001-record-architecture-decisions.md`
 
 ## Deferred
 - `design-refs` — the references are the 14 iOS screenshots in `design/refs/ios/`, described in `docs/DESIGN.md` (Guus, 2026-11-14); the checker only counts files directly in `design/refs/`

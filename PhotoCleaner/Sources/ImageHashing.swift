@@ -21,8 +21,8 @@ enum ImageHashing {
 
         var hash: UInt64 = 0
         var bit: UInt64 = 0
-        for row in 0..<height {
-            for col in 0..<(width - 1) {
+        for row in 0 ..< height {
+            for col in 0 ..< (width - 1) {
                 if pixels[row * width + col] > pixels[row * width + col + 1] {
                     hash |= (1 << bit)
                 }

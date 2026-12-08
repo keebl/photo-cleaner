@@ -24,6 +24,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   discarding duplicates. Locked controls show a lock and open the Pro sheet; Settings shows
   the status with Buy and Restore purchases. Works offline once bought. Adds the BILLING
   permission; privacy policy, Play listing and Play guide updated.
+- iOS: PhotoCleaner Pro, the same one-time purchase through the App Store (StoreKit 2,
+  Family Sharing on). Same free tier and locks as on Android, also for the NAS source; a
+  Pro section in Settings with Buy and Restore purchases; a refund locks Pro again.
 - Project standard adopted (CLAUDE.md, STATUS.md, docs, specs, security baseline).
 - Category filter in the photo review: Alle / Screenshots / Selfies / Favorieten / Panorama's
   (iPhone library only).

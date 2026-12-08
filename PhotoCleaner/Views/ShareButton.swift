@@ -17,7 +17,9 @@ struct ShareButton: View {
             Task {
                 let items = await source.shareItems(for: asset)
                 loading = false
-                if !items.isEmpty { payload = SharePayload(items: items) }
+                if !items.isEmpty {
+                    payload = SharePayload(items: items)
+                }
             }
         } label: {
             if loading {
@@ -42,9 +44,9 @@ struct SharePayload: Identifiable {
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
 
-    func makeUIViewController(context: Context) -> UIActivityViewController {
+    func makeUIViewController(context _: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
 
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+    func updateUIViewController(_: UIActivityViewController, context _: Context) {}
 }

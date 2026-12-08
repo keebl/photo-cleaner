@@ -18,8 +18,8 @@ struct SMBConnectView: View {
     @State private var browser: SMBBrowser?
     @State private var path: [BrowseNode] = []
 
-    @State private var connecting = false     // stap 1: inloggen
-    @State private var finalizing = false     // stap 2: map bevestigen
+    @State private var connecting = false // stap 1: inloggen
+    @State private var finalizing = false // stap 2: map bevestigen
     @State private var errorMessage: String?
 
     /// Waar we naartoe navigeren in de bladeraar.
@@ -46,10 +46,18 @@ struct SMBConnectView: View {
                     destination(node)
                 }
         }
-        .overlay { if finalizing { finalizingOverlay } }
+        .overlay {
+            if finalizing {
+                finalizingOverlay
+            }
+        }
         .alert("Er ging iets mis", isPresented: Binding(
             get: { errorMessage != nil },
-            set: { if !$0 { errorMessage = nil } }
+            set: {
+                if !$0 {
+                    errorMessage = nil
+                }
+            }
         )) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -203,11 +211,13 @@ struct SMBConnectView: View {
         let ns = error as NSError
         let text = ns.localizedDescription.lowercased()
         if text.contains("auth") || text.contains("password") || text.contains("logon")
-            || text.contains("access") || text.contains("credential") || ns.code == 13 {
+            || text.contains("access") || text.contains("credential") || ns.code == 13
+        {
             return "Inloggen mislukt — controleer je gebruikersnaam en wachtwoord."
         }
         if text.contains("connection refused") || text.contains("timed out") || text.contains("no route")
-            || text.contains("unreach") || ns.code == 61 || ns.code == 60 || ns.code == 65 {
+            || text.contains("unreach") || ns.code == 61 || ns.code == 60 || ns.code == 65
+        {
             return "Kan de server niet bereiken. Controleer het serveradres en of je op hetzelfde netwerk zit als de NAS (wifi/VPN)."
         }
         // libsmb2-fouten hebben vaak een cryptische of lege omschrijving; geef dan
@@ -274,7 +284,9 @@ private struct SMBFolderList: View {
     @State private var loading = true
     @State private var error: String?
 
-    private var isShareRoot: Bool { path.isEmpty }
+    private var isShareRoot: Bool {
+        path.isEmpty
+    }
 
     var body: some View {
         List {

@@ -6,21 +6,23 @@ enum AppTheme: String, CaseIterable, Identifiable {
     case light
     case dark
 
-    var id: String { rawValue }
+    var id: String {
+        rawValue
+    }
 
     var label: String {
         switch self {
         case .system: return "Systeem"
-        case .light:  return "Licht"
-        case .dark:   return "Donker"
+        case .light: return "Licht"
+        case .dark: return "Donker"
         }
     }
 
     var colorScheme: ColorScheme? {
         switch self {
         case .system: return nil
-        case .light:  return .light
-        case .dark:   return .dark
+        case .light: return .light
+        case .dark: return .dark
         }
     }
 }
