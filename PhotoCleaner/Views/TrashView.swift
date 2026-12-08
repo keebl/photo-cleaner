@@ -20,7 +20,11 @@ final class TrashViewModel: ObservableObject {
     /// Verwijdert de opgegeven items definitief uit de bron en daarna uit de
     /// prullenbak-administratie. iOS toont hierbij een systeembevestiging.
     func permanentlyDelete(_ items: [TrashItem], from trash: TrashStore) async {
-        let assets = items.compactMap { assetsByID[$0.id] }
+        // Items whose asset is not loaded yet (emptying before load(ids:) finished, e.g. on a
+        // slow NAS) are looked up first; otherwise they would be forgotten but not deleted.
+        let missing = items.map(\.id).filter { assetsByID[$0] == nil }
+        let fetched = missing.isEmpty ? [] : await source.assets(withIDs: missing)
+        let assets = items.compactMap { assetsByID[$0.id] } + fetched
         do {
             if !assets.isEmpty {
                 try await source.delete(assets)
