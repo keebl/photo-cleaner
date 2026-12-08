@@ -183,6 +183,9 @@ so do this after the first internal-testing upload (version 1.0 (2) or later):
    (`specs/pro-unlock.md` Plan step 8).
 
 ## 8. Production
+Go-live checklist for 1.1 (4), in Dutch: `docs/GO-LIVE.md`; release notes:
+`store/play/release-notes.md`.
+
 When internal testing is clean: Test and release → **Production** → create release → promote
 the tested bundle (or upload it again), choose countries, roll out. First review can take
 several days for new organisation accounts.

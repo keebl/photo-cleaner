@@ -39,6 +39,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 - Grid review: fixed-layout action bar (buttons always present), weggooien left / behouden
   right, larger top-right select circle, grid count shown.
 
+- iOS: the local-network permission prompt (shown when linking a NAS) now explains that the
+  app only connects to your own NAS.
+- Version 1.1 on both platforms (Android versionCode 4), the first production release.
+
 ### Fixed
 - iOS: the "Klaar" summary of a day finished earlier no longer reads "0 behouden · 0 weggegooid".
 - Android: Google Play no longer hides the app from devices without a portrait screen

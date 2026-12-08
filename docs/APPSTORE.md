@@ -1,5 +1,8 @@
 # PhotoCleaner naar de App Store
 
+Go-live checklist (wat klaar is en wat jij nog doet): `docs/GO-LIVE.md`. Store-teksten:
+`store/appstore/listing.md`.
+
 Stapsgewijs. De meeste stappen kun alleen jíj doen (ze hangen aan jouw Apple-account
 en vereisen je wachtwoord/2FA); ik kan de code, iconen, teksten en build-instellingen
 voorbereiden.
@@ -11,8 +14,9 @@ voorbereiden.
   required-reason API's gedeclareerd (UserDefaults, bestandstijden). Verplicht sinds 2024.
 - **Export-compliance**: `ITSAppUsesNonExemptEncryption = NO` — geen encryptie-vraag bij upload.
 - **Foto-toegang** met duidelijke uitleg (`NSPhotoLibraryUsageDescription`).
-- **Lokaal & sandboxed**: geen netwerk, accounts of analytics. NAS-toegang via
-  security-scoped bookmark (verloopt-bookmark wordt automatisch ververst).
+- **Lokaal & sandboxed**: geen accounts of analytics. Netwerk alleen naar een NAS op het
+  eigen netwerk (SMB via AMSMB2, wachtwoord in de Keychain), met uitleg in
+  `NSLocalNetworkUsageDescription`.
 - **Robuustheid**: thread-safe caches (lock), annuleerbare beeldverzoeken,
   achtergrond-scan met voortgang + stopknop, thumbnail-retry bij hapering,
   geheugen-cache met limiet, geen iCloud-downloads tijdens scannen, foutmelding
