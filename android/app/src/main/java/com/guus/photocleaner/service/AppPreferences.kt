@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import com.guus.photocleaner.source.SourceKind
 import com.guus.photocleaner.ui.MediaSettings
+import com.guus.photocleaner.ui.media.SortOrder
 
 /** Small app preferences in SharedPreferences (spec: preferences in SharedPreferences). */
 class AppPreferences(context: Context) {
@@ -23,23 +24,38 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_DID_SEE_SWIPE_HINT, false)
         set(value) = prefs.edit { putBoolean(KEY_DID_SEE_SWIPE_HINT, value) }
 
-    /** Media tab choices (kind, browse mode, category, order). */
+    /** Media tab choices (kind, browse mode, category, order, folder). */
     var mediaSettings: MediaSettings
         get() {
             val defaults = MediaSettings()
+            // Versions before specs/free-up-space.md stored only "oldest first" as a boolean.
+            val legacySort = if (prefs.getBoolean(KEY_OLDEST_FIRST, false)) SortOrder.OLDEST else defaults.sort
             return MediaSettings(
                 tab = enumOrDefault(prefs.getString(KEY_MEDIA_TAB, null), defaults.tab),
                 browse = enumOrDefault(prefs.getString(KEY_BROWSE, null), defaults.browse),
                 category = enumOrDefault(prefs.getString(KEY_CATEGORY, null), defaults.category),
-                oldestFirst = prefs.getBoolean(KEY_OLDEST_FIRST, defaults.oldestFirst),
+                sort = enumOrDefault(prefs.getString(KEY_SORT, null), legacySort),
+                folder = prefs.getString(KEY_FOLDER, null),
             )
         }
         set(value) = prefs.edit {
             putString(KEY_MEDIA_TAB, value.tab.name)
             putString(KEY_BROWSE, value.browse.name)
             putString(KEY_CATEGORY, value.category.name)
-            putBoolean(KEY_OLDEST_FIRST, value.oldestFirst)
+            putString(KEY_SORT, value.sort.name)
+            putBoolean(KEY_OLDEST_FIRST, value.sort == SortOrder.OLDEST)
+            if (value.folder == null) remove(KEY_FOLDER) else putString(KEY_FOLDER, value.folder)
         }
+
+    /** Whether the one-time note about deleting chat-app media was shown. */
+    var didSeeChatNote: Boolean
+        get() = prefs.getBoolean(KEY_DID_SEE_CHAT_NOTE, false)
+        set(value) = prefs.edit { putBoolean(KEY_DID_SEE_CHAT_NOTE, value) }
+
+    /** Whether the "biggest files" card on the media tab was dismissed. */
+    var didDismissSpaceCard: Boolean
+        get() = prefs.getBoolean(KEY_DID_DISMISS_SPACE_CARD, false)
+        set(value) = prefs.edit { putBoolean(KEY_DID_DISMISS_SPACE_CARD, value) }
 
     /** Active photo source: phone library or NAS (specs/android-nas.md). */
     var sourceKind: SourceKind
@@ -79,6 +95,10 @@ class AppPreferences(context: Context) {
         private const val KEY_BROWSE = "browse"
         private const val KEY_CATEGORY = "category"
         private const val KEY_OLDEST_FIRST = "sortOldFirst"
+        private const val KEY_SORT = "sortOrder"
+        private const val KEY_FOLDER = "folder"
+        private const val KEY_DID_DISMISS_SPACE_CARD = "didDismissSpaceCard"
+        private const val KEY_DID_SEE_CHAT_NOTE = "didSeeChatNote"
         private const val KEY_DID_SEE_SWIPE_HINT = "didSeeSwipeHint"
         private const val KEY_DID_ONBOARD = "didOnboard"
         private const val KEY_REQUESTED_ACCESS = "requestedMediaAccess"

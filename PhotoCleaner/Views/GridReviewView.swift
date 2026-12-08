@@ -17,6 +17,7 @@ struct GridReviewView: View {
 
     @EnvironmentObject private var trash: TrashStore
     @EnvironmentObject private var keep: KeepStore
+    @EnvironmentObject private var sizes: SizeStore
 
     @State private var selected: Set<String> = []
     @State private var inspecting: PhotoAsset?
@@ -192,7 +193,9 @@ struct GridReviewView: View {
                 }
                 Spacer()
                 if !selected.isEmpty {
-                    Text("\(selected.count) van \(q.count) geselecteerd")
+                    // Total size of the selection (specs/free-up-space.md AC 2).
+                    let bytes = q.reduce(Int64(0)) { selected.contains($1.id) ? $0 + sizes.size(of: $1) : $0 }
+                    Text("\(selected.count) van \(q.count) geselecteerd" + (SpaceRules.sizeText(bytes).map { " · \($0)" } ?? ""))
                         .font(.caption).foregroundStyle(.secondary)
                         .monospacedDigit()
                 } else if !lastAction.isEmpty {

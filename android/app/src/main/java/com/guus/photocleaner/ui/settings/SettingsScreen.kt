@@ -48,6 +48,7 @@ import com.guus.photocleaner.service.KeepStore
 import com.guus.photocleaner.service.ProState
 import com.guus.photocleaner.service.ReminderSettings
 import com.guus.photocleaner.service.TrashStore
+import com.guus.photocleaner.ui.sizeText
 import kotlinx.coroutines.launch
 
 const val REMINDER_SWITCH_TAG = "reminderSwitch"
@@ -88,6 +89,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val keptIds by keep.ids.collectAsState()
     val cleaned by trash.totalCleaned.collectAsState()
+    val cleanedBytes by trash.totalCleanedBytes.collectAsState()
     var denied by remember { mutableStateOf(false) }
     var pickingTime by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -224,7 +226,12 @@ fun SettingsScreen(
 
         SectionHeader(R.string.settings_cleanup)
         Group {
-            ValueRow(stringResource(R.string.settings_cleaned_count), cleaned.toString())
+            // "1234 · 8.4 GB" once sizes are known (specs/free-up-space.md AC 6).
+            val cleanedSize = sizeText(cleanedBytes)
+            ValueRow(
+                stringResource(R.string.settings_cleaned_count),
+                if (cleanedSize == null) cleaned.toString() else stringResource(R.string.settings_cleaned_value, cleaned, cleanedSize),
+            )
             HorizontalDivider(Modifier.padding(start = 16.dp))
             ValueRow(stringResource(R.string.settings_kept_count), keptIds.size.toString())
             HorizontalDivider(Modifier.padding(start = 16.dp))

@@ -5,6 +5,7 @@ import com.guus.photocleaner.ui.MediaSettings
 import com.guus.photocleaner.ui.media.Browse
 import com.guus.photocleaner.ui.media.CategoryFilter
 import com.guus.photocleaner.ui.media.MediaTab
+import com.guus.photocleaner.ui.media.SortOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,7 +24,7 @@ class ProGateTest {
     @Test
     fun free_allowsOnlyDayBrowsing() {
         assertTrue(ProGate.allowsBrowse(ProState.FREE, Browse.DAY))
-        listOf(Browse.RANDOM, Browse.MONTH, Browse.YEAR).forEach {
+        listOf(Browse.RANDOM, Browse.MONTH, Browse.YEAR, Browse.ALL).forEach {
             assertFalse(it.name, ProGate.allowsBrowse(ProState.FREE, it))
         }
     }
@@ -53,9 +54,9 @@ class ProGateTest {
 
     @Test
     fun free_effectiveSettingsFallBackToOnThisDayPhotos() {
-        val saved = MediaSettings(tab = MediaTab.VIDEOS, browse = Browse.YEAR, category = CategoryFilter.FAVORITES, oldestFirst = true)
+        val saved = MediaSettings(tab = MediaTab.VIDEOS, browse = Browse.YEAR, category = CategoryFilter.FAVORITES, sort = SortOrder.LARGEST, folder = "WhatsApp Images")
         val effective = ProGate.effectiveSettings(ProState.FREE, saved)
-        assertEquals(MediaSettings(MediaTab.PHOTOS, Browse.DAY, CategoryFilter.FAVORITES, oldestFirst = true), effective)
+        assertEquals(MediaSettings(MediaTab.PHOTOS, Browse.DAY, CategoryFilter.FAVORITES, SortOrder.LARGEST, "WhatsApp Images"), effective)
     }
 
     @Test

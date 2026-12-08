@@ -21,6 +21,7 @@ struct ProSheet: View {
                     Text("De herinneringen van vandaag blijven gratis. Met Pro ruim je je hele bibliotheek in één keer op.")
 
                     VStack(alignment: .leading, spacing: 14) {
+                        feature("externaldrive", "Grootste bestanden eerst, in je hele bibliotheek")
                         feature("calendar", "Elke dag, maand of jaar, of willekeurig")
                         feature("video", "Filmpjes opruimen")
                         feature("square.grid.2x2", "Rasterweergave om veel tegelijk te kiezen")

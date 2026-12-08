@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -42,10 +43,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.guus.photocleaner.R
+import com.guus.photocleaner.ui.pro.LockBadge
 import com.guus.photocleaner.ui.pro.Lockable
+import com.guus.photocleaner.ui.sizeText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -64,6 +68,13 @@ val BrowseOptions = listOf(
     MenuOption(Browse.DAY, R.string.media_browse_day, R.drawable.ic_calendar_today),
     MenuOption(Browse.MONTH, R.string.media_browse_month, R.drawable.ic_calendar_today),
     MenuOption(Browse.YEAR, R.string.media_browse_year, R.drawable.ic_calendar_today),
+    MenuOption(Browse.ALL, R.string.media_browse_all, R.drawable.ic_photo_library),
+)
+
+val SortOptions = listOf(
+    SortOrder.NEWEST to R.string.media_sort_newest,
+    SortOrder.OLDEST to R.string.media_sort_oldest,
+    SortOrder.LARGEST to R.string.media_sort_largest,
 )
 
 val CategoryOptions = listOf(
@@ -127,7 +138,10 @@ fun MediaTopBar(
     }
 }
 
-/** Row of dropdown chips: kind, browse mode and (photos only) category. Scrolls horizontally. */
+/**
+ * Row of dropdown chips: kind, browse mode, (photos only) category and the folder filter.
+ * Scrolls horizontally.
+ */
 @Composable
 fun MediaChips(
     tab: MediaTab,
@@ -141,6 +155,10 @@ fun MediaChips(
     /** Options that need Pro: shown with a lock; choosing one is still reported to the caller. */
     lockedTab: (MediaTab) -> Boolean = { false },
     lockedBrowse: (Browse) -> Boolean = { false },
+    /** Folders to filter on, largest first (specs/free-up-space.md); the chip hides when empty. */
+    folders: List<FolderSummary> = emptyList(),
+    folder: String? = null,
+    onFolder: (String?) -> Unit = {},
 ) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -149,6 +167,73 @@ fun MediaChips(
         DropdownChip(TabOptions, tab, onTab, lockedTab)
         if (tab != MediaTab.DUPLICATES) DropdownChip(BrowseOptions, browse, onBrowse, lockedBrowse)
         if (tab == MediaTab.PHOTOS && showCategory) DropdownChip(CategoryOptions, category, onCategory)
+        if (tab != MediaTab.DUPLICATES && (folders.size > 1 || folder != null)) FolderChip(folders, folder, onFolder)
+    }
+}
+
+@Composable
+private fun ChipSurface(label: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.primary,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 180.dp),
+            )
+            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+/** The folder filter: "All folders" plus each folder with its count and size (AC 10). */
+@Composable
+private fun FolderChip(folders: List<FolderSummary>, selected: String?, onSelect: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ChipSurface(selected ?: stringResource(R.string.media_folder_all), R.drawable.ic_folder) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.media_folder_all)) },
+                trailingIcon = { if (selected == null) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
+                onClick = {
+                    open = false
+                    onSelect(null)
+                },
+            )
+            folders.forEach { summary ->
+                val detail = listOfNotNull(summary.count.toString(), sizeText(summary.bytes)).joinToString(" · ")
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(summary.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    trailingIcon = { if (summary.name == selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onSelect(summary.name)
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -162,22 +247,7 @@ private fun <T> DropdownChip(
     var open by remember { mutableStateOf(false) }
     val current = options.first { it.value == selected }
     Box {
-        Surface(
-            onClick = { open = true },
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.primary,
-        ) {
-            Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(painterResource(current.icon), contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(current.label), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
-                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
+        ChipSurface(stringResource(current.label), current.icon) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
@@ -212,17 +282,16 @@ fun PeriodBar(
     date: LocalDate,
     showBackToNow: Boolean,
     @StringRes backToNowLabel: Int,
-    oldestFirst: Boolean,
+    sort: SortOrder,
     onShift: (Int) -> Unit,
     onPickDate: (LocalDate) -> Unit,
     onBackToNow: () -> Unit,
-    onOldestFirst: (Boolean) -> Unit,
+    onSort: (SortOrder) -> Unit,
     /** Free user: previous/next and the date picker show a lock and call [onLocked] instead. */
     locked: Boolean = false,
     onLocked: () -> Unit = {},
 ) {
     var picking by remember { mutableStateOf(false) }
-    var sortMenu by remember { mutableStateOf(false) }
 
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Lockable(locked) {
@@ -257,23 +326,7 @@ fun PeriodBar(
                 Text(stringResource(backToNowLabel), maxLines = 1)
             }
         }
-        Box {
-            FilledTonalIconButton(onClick = { sortMenu = true }) {
-                Icon(painterResource(R.drawable.ic_swap_vert), stringResource(R.string.media_sort))
-            }
-            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                listOf(false to R.string.media_sort_newest, true to R.string.media_sort_oldest).forEach { (value, label) ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(label)) },
-                        trailingIcon = { if (value == oldestFirst) Icon(painterResource(R.drawable.ic_check), null) },
-                        onClick = {
-                            sortMenu = false
-                            onOldestFirst(value)
-                        },
-                    )
-                }
-            }
-        }
+        SortButton(sort, onSort)
     }
 
     if (picking) {
@@ -293,6 +346,83 @@ fun PeriodBar(
             dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.media_cancel)) } },
         ) {
             Column { DatePicker(state = state, title = { Text(stringResource(R.string.media_pick_date), Modifier.padding(16.dp)) }) }
+        }
+    }
+}
+
+/** The sort order menu: newest, oldest or largest first. */
+@Composable
+fun SortButton(sort: SortOrder, onSort: (SortOrder) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilledTonalIconButton(onClick = { open = true }) {
+            Icon(painterResource(R.drawable.ic_swap_vert), stringResource(R.string.media_sort))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            SortOptions.forEach { (value, label) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    trailingIcon = { if (value == sort) Icon(painterResource(R.drawable.ic_check), null) },
+                    onClick = {
+                        open = false
+                        onSort(value)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Header for "Alles" (no period): how many items are left and how much space they take, plus
+ * the sort order (specs/free-up-space.md AC 8).
+ */
+@Composable
+fun AllBar(count: Int, bytes: Long, itemNoun: String, sort: SortOrder, onSort: (SortOrder) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val size = sizeText(bytes)
+        Text(
+            if (size == null) stringResource(R.string.grid_count, count, itemNoun) else stringResource(R.string.media_all_summary, count, itemNoun, size),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        SortButton(sort, onSort)
+    }
+}
+
+/**
+ * One-line card above the deck: "Start with your largest files" with the space they take.
+ * Tapping it opens "Alles" + "Grootste eerst" (Pro); the cross hides it for good (AC 16, 18).
+ */
+@Composable
+fun SpaceCard(bytes: Long, itemNoun: String, locked: Boolean, onOpen: () -> Unit, onHide: () -> Unit) {
+    val size = sizeText(bytes) ?: return
+    Surface(
+        onClick = onOpen,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Row(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_hard_drive), contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.space_card_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.space_card_detail, size, itemNoun),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (locked) LockBadge() else Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            IconButton(onClick = onHide) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.space_card_hide), modifier = Modifier.size(18.dp))
+            }
         }
     }
 }

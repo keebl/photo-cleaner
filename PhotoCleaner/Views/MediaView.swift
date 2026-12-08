@@ -25,9 +25,10 @@ enum MediaTab: String, CaseIterable, Identifiable {
 }
 
 /// Hoe je door de foto's/filmpjes bladert. Random, of "op deze dag" verbreed naar
-/// dag/maand/jaar — in één keuze.
+/// dag/maand/jaar — in één keuze. `all` is de hele bibliotheek zonder periode
+/// (specs/free-up-space.md), vooral met "Grootste eerst".
 enum Browse: String, CaseIterable, Identifiable {
-    case random, day, month, year
+    case random, day, month, year, all
     var id: String {
         rawValue
     }
@@ -38,6 +39,7 @@ enum Browse: String, CaseIterable, Identifiable {
         case .day: return "Dag"
         case .month: return "Maand"
         case .year: return "Jaar"
+        case .all: return "Alles"
         }
     }
 
@@ -51,12 +53,18 @@ enum Browse: String, CaseIterable, Identifiable {
         case .day: return "calendar"
         case .month: return "calendar"
         case .year: return "calendar"
+        case .all: return "photo.stack"
         }
+    }
+
+    /// Dag/maand/jaar: browsing has a period (and the period bar).
+    var hasPeriod: Bool {
+        self == .day || self == .month || self == .year
     }
 
     var component: Calendar.Component {
         switch self {
-        case .day, .random: return .day
+        case .day, .random, .all: return .day
         case .month: return .month
         case .year: return .year
         }
@@ -136,12 +144,22 @@ struct MediaView: View {
     @EnvironmentObject private var trash: TrashStore
     @EnvironmentObject private var keep: KeepStore
     @EnvironmentObject private var pro: ProStore
+    @EnvironmentObject private var sizes: SizeStore
     @StateObject private var vm: MediaViewModel
+    /// The user's albums with their members (iPhone library only), for the album filter.
+    @State private var albums: [(id: String, title: String, members: Set<String>)] = []
+    /// Shown once when a remembered folder or album has nothing left (AC 12).
+    @State private var folderGone = false
 
     @AppStorage("mediaTab") private var tabRaw = MediaTab.photos.rawValue
     @AppStorage("browse") private var browseRaw = Browse.day.rawValue
     @AppStorage("category") private var categoryRaw = CategoryFilter.all.rawValue
     @AppStorage("sortOldFirst") private var sortOldFirst = false
+    /// Sort order since specs/free-up-space.md; empty falls back to `sortOldFirst`.
+    @AppStorage("sortOrder") private var sortRaw = ""
+    /// Folder (NAS) or album id (iPhone) of the folder filter; empty is all.
+    @AppStorage("folder") private var folderRaw = ""
+    @AppStorage("didDismissSpaceCard") private var spaceCardHidden = false
     @AppStorage("selectedTab") private var selectedTab = 0
     /// Bewust géén @AppStorage: elke start begint met de enkele-foto-weergave;
     /// het raster is een keuze binnen de sessie.
@@ -191,6 +209,66 @@ struct MediaView: View {
     private var category: CategoryFilter {
         get { CategoryFilter(rawValue: categoryRaw) ?? .all }
         nonmutating set { categoryRaw = newValue.rawValue }
+    }
+
+    private var sort: MediaSort {
+        get { MediaSort(rawValue: sortRaw) ?? (sortOldFirst ? .oldest : .newest) }
+        nonmutating set {
+            sortRaw = newValue.rawValue
+            sortOldFirst = newValue == .oldest
+        }
+    }
+
+    private var folder: String? {
+        folderRaw.isEmpty ? nil : folderRaw
+    }
+
+    private var decidedIDs: Set<String> {
+        keep.ids.union(trash.trashedIDs)
+    }
+
+    /// Photos or videos with the category applied, before the folder filter.
+    private var kindBase: [PhotoAsset] {
+        applyCategory(tab == .videos ? vm.videos : vm.photos)
+    }
+
+    /// Folder filter entries: albums on the iPhone, folders on a NAS (AC 10, 13, 14).
+    private var folderEntries: [FolderSummary] {
+        let size: (PhotoAsset) -> Int64 = { sizes.size(of: $0) }
+        if sources.kind == .iphone {
+            return SpaceRules.albums(albums, items: kindBase, decided: decidedIDs, size: size)
+        }
+        return SpaceRules.folders(kindBase, decided: decidedIDs, size: size)
+    }
+
+    private func applyFolder(_ base: [PhotoAsset]) -> [PhotoAsset] {
+        guard let folder else { return base }
+        if sources.kind == .iphone {
+            let members = albums.first { $0.id == folder }?.members ?? []
+            return base.filter { members.contains($0.id) }
+        }
+        return base.filter { $0.folder == folder }
+    }
+
+    /// Drops a remembered folder or album that has nothing left to review (AC 12).
+    private func checkFolder() {
+        guard let folder, tab != .duplicates else { return }
+        if !folderEntries.contains(where: { $0.id == folder }) {
+            folderRaw = ""
+            folderGone = true
+        }
+    }
+
+    private func loadLibrary() async {
+        await vm.load()
+        if let photoKit = source as? PhotoKitSource {
+            albums = await photoKit.userAlbums()
+            // PhotoKit assets carry no size; NAS assets do (from the directory listing).
+            sizes.fill(vm.assets, from: source)
+        } else {
+            albums = []
+        }
+        checkFolder()
     }
 
     /// Categorie-filter alleen bij foto's uit de iPhone-bibliotheek (NAS en video's
@@ -267,7 +345,7 @@ struct MediaView: View {
                 .presentationDetents([.medium, .large])
             }
         }
-        .task { await vm.load() }
+        .task { await loadLibrary() }
         .onChange(of: pro.state) { _, newValue in
             // A refund while browsing another period: back to today (spec edge cases).
             if !ProGate.allowsPeriodNavigation(newValue) {
@@ -280,8 +358,9 @@ struct MediaView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .photoLibraryDidChange)) { _ in
-            Task { await vm.load() }
+            Task { await loadLibrary() }
         }
+        .onChange(of: tabRaw) { _, _ in checkFolder() }
     }
 
     // MARK: - Kop
@@ -299,11 +378,29 @@ struct MediaView: View {
                     if showCategoryMenu {
                         categoryMenu
                     }
+                    if tab != .duplicates && (folderEntries.count > 1 || folder != nil) {
+                        folderMenu
+                    }
                 }
             }
 
-            if tab != .duplicates && !browse.isRandom {
+            if folderGone {
+                Text(sources.kind == .iphone
+                    ? "In dat album valt niets meer te beoordelen; alle foto's worden getoond."
+                    : "In die map valt niets meer te beoordelen; alle mappen worden getoond.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onTapGesture { folderGone = false }
+            }
+
+            if tab != .duplicates && browse.hasPeriod {
                 periodBar
+            }
+            if tab != .duplicates && browse == .all {
+                allBar
+            }
+            if showSpaceCard {
+                spaceCard
             }
         }
         .padding(.horizontal)
@@ -345,6 +442,107 @@ struct MediaView: View {
         } label: {
             dropdownLabel(icon: category.systemImage, text: category.label)
         }
+    }
+
+    /// Album (iPhone) or folder (NAS) filter with counts and sizes (AC 10, 14).
+    private var folderMenu: some View {
+        let allLabel = sources.kind == .iphone ? "Alle albums" : "Alle mappen"
+        let entries = folderEntries
+        let current = entries.first { $0.id == folder }?.name ?? allLabel
+        return Menu {
+            Picker(sources.kind == .iphone ? "Album" : "Map", selection: Binding(
+                get: { folderRaw },
+                set: {
+                    folderRaw = $0
+                    folderGone = false
+                }
+            )) {
+                Text(allLabel).tag("")
+                ForEach(entries) { entry in
+                    let detail = ["\(entry.count)", SpaceRules.sizeText(entry.bytes)].compactMap { $0 }.joined(separator: " · ")
+                    Text("\(entry.name) (\(detail))").tag(entry.id)
+                }
+            }
+        } label: {
+            dropdownLabel(icon: sources.kind == .iphone ? "rectangle.stack" : "folder", text: current)
+        }
+    }
+
+    private var sortMenu: some View {
+        Menu {
+            Picker("Volgorde", selection: Binding(get: { sort }, set: { sort = $0 })) {
+                ForEach(MediaSort.allCases) { Label($0.label, systemImage: $0.systemImage).tag($0) }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+                .frame(width: 34, height: 34)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("Sorteervolgorde")
+    }
+
+    /// "Alles": what is left and how much space it takes, plus the sort order (AC 8).
+    private var allBar: some View {
+        let left = applyFolder(kindBase).filter { !decidedIDs.contains($0.id) }
+        let bytes = SpaceRules.undecidedBytes(left, decided: [], size: { sizes.size(of: $0) })
+        return HStack {
+            Text("\(left.count) \(itemNoun)" + (SpaceRules.sizeText(bytes).map { " · \($0)" } ?? ""))
+                .font(.headline)
+                .monospacedDigit()
+            if sizes.isFilling && sort == .largest {
+                ProgressView().controlSize(.small)
+            }
+            Spacer()
+            sortMenu
+        }
+    }
+
+    /// Bytes of undecided items of the current kind, for the "largest files" card.
+    private var spaceBytes: Int64 {
+        SpaceRules.undecidedBytes(kindBase, decided: decidedIDs, size: { sizes.size(of: $0) })
+    }
+
+    private var showSpaceCard: Bool {
+        !spaceCardHidden && sources.kind == .iphone && tab != .duplicates && browse != .all
+            && spaceBytes >= SpaceRules.spaceCardMinBytes
+    }
+
+    /// "Begin met je grootste bestanden" (AC 16, 18): opens Alles + Grootste eerst (Pro).
+    private var spaceCard: some View {
+        HStack(spacing: 10) {
+            Button {
+                if ProGate.allowsBrowse(pro.state, .all) {
+                    Haptics.tap()
+                    folderRaw = ""
+                    sort = .largest
+                    browse = .all
+                } else {
+                    pro.showSheet()
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "externaldrive")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Begin met je grootste bestanden").font(.subheadline.weight(.semibold))
+                        Text("\(SpaceRules.sizeText(spaceBytes) ?? "") aan \(itemNoun) op je iPhone of in iCloud")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: ProGate.allowsBrowse(pro.state, .all) ? "chevron.right" : "lock.fill")
+                }
+            }
+            .buttonStyle(.plain)
+            Button {
+                spaceCardHidden = true
+            } label: {
+                Image(systemName: "xmark").font(.caption)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Verbergen")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func dropdownLabel(icon: String, text: String) -> some View {
@@ -425,17 +623,7 @@ struct MediaView: View {
                 .accessibilityLabel("Terug naar nu")
             }
 
-            Menu {
-                Picker("Volgorde", selection: $sortOldFirst) {
-                    Label("Nieuwste eerst", systemImage: "arrow.down").tag(false)
-                    Label("Oudste eerst", systemImage: "arrow.up").tag(true)
-                }
-            } label: {
-                Image(systemName: "arrow.up.arrow.down")
-                    .frame(width: 34, height: 34)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityLabel("Sorteervolgorde")
+            sortMenu
         }
     }
 
@@ -447,6 +635,10 @@ struct MediaView: View {
             ProgressView("Laden…").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if tab == .duplicates {
             DuplicatesView(source: source)
+        } else if sort == .largest && sizes.isFilling && !browse.isRandom {
+            // The deck keeps its order once shown, so "largest first" waits for the sizes.
+            ProgressView("Groottes bepalen… nog \(sizes.pending)")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             reviewContent
         }
@@ -454,12 +646,12 @@ struct MediaView: View {
 
     @ViewBuilder
     private var reviewContent: some View {
-        let base = applyCategory(tab == .videos ? vm.videos : vm.photos)
+        let base = applyFolder(kindBase)
         let items = browse.isRandom ? shuffled(base, seed: randomSeed) : filtered(base)
-        let reason = tab == .videos ? "Filmpje" : (browse.isRandom ? "Random" : "Op deze dag")
+        let reason = tab == .videos ? "Filmpje" : (browse.isRandom ? "Random" : (browse == .all ? "Alles" : "Op deze dag"))
         // Alleen bij dag/maand/jaar: spring naar de volgende periode met nog te
         // beoordelen items.
-        let nextDate = browse.isRandom ? nil : nextPeriodDate(in: base)
+        let nextDate = browse.hasPeriod ? nextPeriodDate(in: base) : nil
         // Free: today only, so a finished deck offers Pro instead of the next period (AC 4).
         let onNext: (() -> Void)? = canNavigate
             ? nextDate.map { date in { withAnimation { selectedDate = date } } }
@@ -482,7 +674,7 @@ struct MediaView: View {
                 )
             }
         }
-        .id("\(tab.rawValue)-\(browse.rawValue)-\(categoryRaw)-\(deckKey)-\(sortOldFirst)-\(sources.kind.rawValue)-\(showGrid)")
+        .id("\(tab.rawValue)-\(browse.rawValue)-\(categoryRaw)-\(deckKey)-\(sort.rawValue)-\(folderRaw)-\(sources.kind.rawValue)-\(showGrid)")
     }
 
     /// Past het categorie-filter toe (alleen zinvol voor foto's uit de iPhone-
@@ -505,7 +697,7 @@ struct MediaView: View {
         case .day: return "Volgende dag met \(itemNoun)"
         case .month: return "Volgende maand met \(itemNoun)"
         case .year: return "Volgend jaar met \(itemNoun)"
-        case .random: return "Volgende"
+        case .random, .all: return "Volgende"
         }
     }
 
@@ -552,7 +744,7 @@ struct MediaView: View {
             var comps = cal.dateComponents([.month, .day], from: selectedDate)
             comps.year = target
             return cal.date(from: comps)
-        case .random:
+        case .random, .all:
             return nil
         }
         return nil
@@ -562,32 +754,32 @@ struct MediaView: View {
         browse.isRandom ? randomSeed.uuidString : periodKey
     }
 
-    /// Filtert op het gekozen bereik (dag/maand/jaar) en sorteert op richting.
+    /// Filtert op het gekozen bereik (dag/maand/jaar; bij "Alles" niets) en sorteert.
     private func filtered(_ base: [PhotoAsset]) -> [PhotoAsset] {
         let cal = Calendar.current
         let ref = cal.dateComponents([.year, .month, .day], from: selectedDate)
-        let result = base.filter { asset in
+        let result = browse == .all ? base : base.filter { asset in
             guard let d = asset.creationDate else { return false }
             let c = cal.dateComponents([.year, .month, .day], from: d)
             switch browse {
             case .day: return c.month == ref.month && c.day == ref.day
             case .month: return c.month == ref.month
             case .year: return c.year == ref.year
-            case .random: return true
+            case .random, .all: return true
             }
         }
-        return result.sorted { a, b in
-            let da = a.creationDate ?? .distantPast
-            let db = b.creationDate ?? .distantPast
-            return sortOldFirst ? da < db : da > db
-        }
+        return SpaceRules.sorted(result, by: sort, size: { sizes.size(of: $0) })
     }
 
     private func badge(for asset: PhotoAsset) -> String? {
+        let when: String?
         switch browse {
-        case .random, .year: return dateBadge(for: asset)
-        case .day, .month: return yearLabel(for: asset)
+        case .random, .year, .all: when = dateBadge(for: asset)
+        case .day, .month: when = yearLabel(for: asset)
         }
+        // Size next to the date (specs/free-up-space.md AC 1); hidden when unknown.
+        let parts = [when, SpaceRules.sizeText(sizes.size(of: asset))].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var emptyTitle: String {
@@ -599,7 +791,7 @@ struct MediaView: View {
 
     private var emptyMessage: String {
         let kind = tab == .videos ? "filmpjes" : "foto's"
-        if browse.isRandom {
+        if !browse.hasPeriod {
             return "Er zijn geen \(kind) in deze bron."
         }
         return "Geen \(kind) voor \(periodTitle)."
@@ -614,6 +806,7 @@ struct MediaView: View {
         case .month: return "m\(c.month ?? 0)"
         case .year: return "y\(c.year ?? 0)"
         case .random: return "random"
+        case .all: return "all"
         }
     }
 
@@ -626,7 +819,7 @@ struct MediaView: View {
         case .day: return !cal.isDate(selectedDate, inSameDayAs: Date())
         case .month: return cal.component(.month, from: selectedDate) != cal.component(.month, from: Date())
         case .year: return cal.component(.year, from: selectedDate) != cal.component(.year, from: Date())
-        case .random: return false
+        case .random, .all: return false
         }
     }
 
@@ -662,7 +855,7 @@ struct MediaView: View {
         case .year:
             f.dateFormat = "yyyy"
             return f.string(from: selectedDate)
-        case .random:
+        case .random, .all:
             return ""
         }
     }

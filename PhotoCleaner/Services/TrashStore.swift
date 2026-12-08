@@ -5,6 +5,9 @@ struct TrashItem: Codable, Identifiable {
     let id: String // PhotoAsset.id
     let markedDate: Date
     var reason: String // bijv. "Dubbel" of "Op deze dag"
+    /// File size when it was discarded; nil when unknown or written by a version before
+    /// specs/free-up-space.md (AC 3, 4).
+    var byteSize: Int64?
 }
 
 /// Eigen prullenbak met retentie: foto's blijven eerst in de bibliotheek maar
@@ -18,17 +21,40 @@ final class TrashStore: ObservableObject {
     /// Levensduur-teller: totaal aantal opgeschoonde items (weggegooid min
     /// teruggezet). Blijft staan ook nadat items definitief zijn verwijderd.
     @Published private(set) var totalCleaned: Int
+    /// Lifetime size of cleaned items in bytes (discarded minus restored); survives purging
+    /// (specs/free-up-space.md AC 6).
+    @Published private(set) var totalCleanedBytes: Int64
+    /// Looks up a size the asset does not carry itself (PhotoKit sizes come from `SizeStore`).
+    var sizeLookup: (@MainActor (PhotoAsset) -> Int64)?
 
     let retentionDays = 30
 
     private let fileURL: URL
-    private let calendar = Calendar.current
+    private let defaults: UserDefaults
+    private let calendar: Calendar
+    private let now: () -> Date
     private let totalCleanedKey = "totalCleaned"
+    private let totalCleanedBytesKey = "totalCleanedBytes"
 
-    init() {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        fileURL = docs.appendingPathComponent("trash.json")
-        totalCleaned = UserDefaults.standard.integer(forKey: totalCleanedKey)
+    /// The app's own list in Documents/trash.json.
+    nonisolated static var standardFileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("trash.json")
+    }
+
+    /// Tests pass their own file, defaults, calendar and clock; the app uses the defaults.
+    init(
+        fileURL: URL = TrashStore.standardFileURL,
+        defaults: UserDefaults = .standard,
+        calendar: Calendar = .current,
+        now: @escaping () -> Date = { Date() }
+    ) {
+        self.fileURL = fileURL
+        self.defaults = defaults
+        self.calendar = calendar
+        self.now = now
+        totalCleaned = defaults.integer(forKey: totalCleanedKey)
+        totalCleanedBytes = Int64(defaults.integer(forKey: totalCleanedBytesKey))
         load()
     }
 
@@ -49,29 +75,32 @@ final class TrashStore: ObservableObject {
 
     /// Hele dagen tot definitieve verwijdering (0 = vandaag verlopen).
     func daysLeft(for item: TrashItem) -> Int {
-        let days = calendar.dateComponents([.day], from: Date(), to: expiryDate(for: item)).day ?? 0
+        let days = calendar.dateComponents([.day], from: now(), to: expiryDate(for: item)).day ?? 0
         return max(0, days)
     }
 
     var expiredItems: [TrashItem] {
-        items.filter { expiryDate(for: $0) <= Date() }
+        items.filter { expiryDate(for: $0) <= now() }
     }
 
     // MARK: - Muteren
 
     func mark(_ asset: PhotoAsset, reason: String) {
         guard !contains(asset.id) else { return }
-        items.append(TrashItem(id: asset.id, markedDate: Date(), reason: reason))
+        let size = asset.byteSize > 0 ? asset.byteSize : (sizeLookup?(asset) ?? 0)
+        items.append(TrashItem(id: asset.id, markedDate: now(), reason: reason, byteSize: size > 0 ? size : nil))
         totalCleaned += 1
-        UserDefaults.standard.set(totalCleaned, forKey: totalCleanedKey)
+        totalCleanedBytes += max(0, size)
+        saveCounters()
         save()
     }
 
     func restore(_ id: String) {
-        guard contains(id) else { return }
+        guard let item = items.first(where: { $0.id == id }) else { return }
         items.removeAll { $0.id == id }
         totalCleaned = max(0, totalCleaned - 1)
-        UserDefaults.standard.set(totalCleaned, forKey: totalCleanedKey)
+        totalCleanedBytes = max(0, totalCleanedBytes - (item.byteSize ?? 0))
+        saveCounters()
         save()
     }
 
@@ -83,7 +112,17 @@ final class TrashStore: ObservableObject {
         save()
     }
 
+    /// Total recorded size of the items in the trash (AC 5).
+    var itemsBytes: Int64 {
+        items.reduce(0) { $0 + ($1.byteSize ?? 0) }
+    }
+
     // MARK: - Persistentie
+
+    private func saveCounters() {
+        defaults.set(totalCleaned, forKey: totalCleanedKey)
+        defaults.set(Int(totalCleanedBytes), forKey: totalCleanedBytesKey)
+    }
 
     private func load() {
         guard let data = try? Data(contentsOf: fileURL) else { return }
