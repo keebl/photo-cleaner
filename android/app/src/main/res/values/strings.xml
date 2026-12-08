@@ -297,4 +297,7 @@
     <string name="grid_selected_count_size" tools:ignore="PluralsCandidate">%1$d of %2$d selected · %3$s</string>
     <string name="pro_feature_largest">Largest files first, across your whole library</string>
     <string name="reason_all">All</string>
+    <string name="chat_note_title">From a chat app</string>
+    <string name="chat_note_message">This came from a chat app such as WhatsApp. Once it is really deleted, the chat shows “media not available” for it. Until then it stays in PhotoCleaner’s trash for %1$d days, where you can restore it.</string>
+    <string name="chat_note_ok">Got it</string>
 </resources>

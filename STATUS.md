@@ -5,7 +5,8 @@ Last updated: 2026-12-06
 ## Now
 - Free up space ("Ruimte vrijmaken", `specs/free-up-space.md`, approved 2026-12-06) built on
   Android and iOS in PR 31: sizes, cleaned-size counter, "Grootste eerst", "Alles" (Pro),
-  folder/album filter, "largest files" card. Unit tests only; not yet tried on a real phone
+  folder/album filter, "largest files" card, one-time chat-media note (Android). Android
+  version 1.1 (4) for the next release. Unit tests only; not yet tried on a real phone
   (WhatsApp folders, iOS sizing time on a large library). Open: does a system-trash move
   also delete the Google Photos cloud copy? Test before any store copy says so.
 - Play screenshots retaken with real Pexels stock photos (PR 18, merged 2026-11-25;

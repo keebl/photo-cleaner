@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +51,7 @@ import com.guus.photocleaner.ui.deck.ReviewDeck
 import com.guus.photocleaner.ui.deck.YearLabel
 import com.guus.photocleaner.ui.media.AllBar
 import com.guus.photocleaner.ui.media.Browse
+import com.guus.photocleaner.ui.media.ChatMedia
 import com.guus.photocleaner.ui.media.CategoryFilter
 import com.guus.photocleaner.ui.media.GridReview
 import com.guus.photocleaner.ui.media.MediaChips
@@ -122,6 +124,9 @@ fun MediaScreen(
     /** Whether the "largest files" card was hidden; hidden by default so screen tests stay stable. */
     spaceCardHidden: Boolean = true,
     onHideSpaceCard: () -> Unit = {},
+    /** Whether the one-time note about chat-app media was shown; seen by default for screen tests. */
+    chatNoteSeen: Boolean = true,
+    onChatNoteSeen: () -> Unit = {},
 ) {
     var settings by remember { mutableStateOf(initialSettings) }
     var dateEpochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
@@ -312,6 +317,8 @@ fun MediaScreen(
                     locale = locale,
                     swipeHintSeen = swipeHintSeen,
                     onSwipeHintSeen = onSwipeHintSeen,
+                    chatNoteSeen = chatNoteSeen,
+                    onChatNoteSeen = onChatNoteSeen,
                     onGoTo = { dateEpochDay = it.toEpochDay() },
                     canNavigate = canNavigate,
                     onLocked = onLocked,
@@ -338,6 +345,8 @@ private fun ReviewContent(
     locale: Locale,
     swipeHintSeen: Boolean,
     onSwipeHintSeen: () -> Unit,
+    chatNoteSeen: Boolean,
+    onChatNoteSeen: () -> Unit,
     onGoTo: (LocalDate) -> Unit,
     canNavigate: Boolean,
     onLocked: () -> Unit,
@@ -378,6 +387,29 @@ private fun ReviewContent(
     }
     val onNext = if (!canNavigate) onLocked else next?.let { target -> { onGoTo(target) } }
     val doneTitle = if (canNavigate) null else stringResource(R.string.pro_today_done)
+    // One-time note after the first discard from a chat app's folder: on Android the chat
+    // shows "media not available" once the file is really deleted (specs/free-up-space.md).
+    var showChatNote by remember { mutableStateOf(false) }
+    val discard: (List<PhotoAsset>) -> Unit = { chosen ->
+        trash.markAll(chosen, reason)
+        if (!chatNoteSeen && chosen.any { ChatMedia.isChatFolder(it.folder) }) showChatNote = true
+    }
+    if (showChatNote) {
+        AlertDialog(
+            onDismissRequest = {
+                showChatNote = false
+                onChatNoteSeen()
+            },
+            title = { Text(stringResource(R.string.chat_note_title)) },
+            text = { Text(stringResource(R.string.chat_note_message, TrashStore.RETENTION_DAYS.toInt())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showChatNote = false
+                    onChatNoteSeen()
+                }) { Text(stringResource(R.string.chat_note_ok)) }
+            },
+        )
+    }
     val dateFormat = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy", locale) }
     val dateText: (PhotoAsset) -> String? = { asset ->
         asset.browseDateMillis?.let { Instant.ofEpochMilli(it).atZone(zone).format(dateFormat) }
@@ -405,7 +437,7 @@ private fun ReviewContent(
                 itemNoun = noun,
                 emptyTitle = emptyTitle,
                 emptyMessage = emptyMessage,
-                onDiscard = { trash.markAll(it, reason) },
+                onDiscard = discard,
                 onKeep = { chosen -> chosen.forEach { keep.keep(it.id) } },
                 onUndo = { decisions ->
                     decisions.forEach { if (it.kept) keep.unkeep(it.asset.id) else trash.restore(it.asset.id) }
@@ -434,7 +466,7 @@ private fun ReviewContent(
                 swipeHintSeen = swipeHintSeen,
                 onSwipeHintSeen = onSwipeHintSeen,
                 onKeep = { keep.keep(it.id) },
-                onDiscard = { trash.mark(it, reason) },
+                onDiscard = { discard(listOf(it)) },
                 onUndo = { if (it.kept) keep.unkeep(it.asset.id) else trash.restore(it.asset.id) },
                 nextLabel = nextLabel,
                 onNext = onNext,

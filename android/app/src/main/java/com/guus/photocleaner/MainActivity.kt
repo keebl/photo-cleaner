@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
         var state by remember { mutableStateOf(currentState()) }
         var swipeHintSeen by remember { mutableStateOf(prefs.didSeeSwipeHint) }
         var spaceCardHidden by remember { mutableStateOf(prefs.didDismissSpaceCard) }
+        var chatNoteSeen by remember { mutableStateOf(prefs.didSeeChatNote) }
         var reminder by remember { mutableStateOf(prefs.reminder) }
         val sources = container.sources
         val kind by sources.kind.collectAsState()
@@ -162,6 +163,11 @@ class MainActivity : ComponentActivity() {
                     onHideSpaceCard = {
                         spaceCardHidden = true
                         prefs.didDismissSpaceCard = true
+                    },
+                    chatNoteSeen = chatNoteSeen,
+                    onChatNoteSeen = {
+                        chatNoteSeen = true
+                        prefs.didSeeChatNote = true
                     },
                 )
             },

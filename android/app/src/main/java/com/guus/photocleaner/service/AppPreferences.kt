@@ -47,6 +47,11 @@ class AppPreferences(context: Context) {
             if (value.folder == null) remove(KEY_FOLDER) else putString(KEY_FOLDER, value.folder)
         }
 
+    /** Whether the one-time note about deleting chat-app media was shown. */
+    var didSeeChatNote: Boolean
+        get() = prefs.getBoolean(KEY_DID_SEE_CHAT_NOTE, false)
+        set(value) = prefs.edit { putBoolean(KEY_DID_SEE_CHAT_NOTE, value) }
+
     /** Whether the "biggest files" card on the media tab was dismissed. */
     var didDismissSpaceCard: Boolean
         get() = prefs.getBoolean(KEY_DID_DISMISS_SPACE_CARD, false)
@@ -93,6 +98,7 @@ class AppPreferences(context: Context) {
         private const val KEY_SORT = "sortOrder"
         private const val KEY_FOLDER = "folder"
         private const val KEY_DID_DISMISS_SPACE_CARD = "didDismissSpaceCard"
+        private const val KEY_DID_SEE_CHAT_NOTE = "didSeeChatNote"
         private const val KEY_DID_SEE_SWIPE_HINT = "didSeeSwipeHint"
         private const val KEY_DID_ONBOARD = "didOnboard"
         private const val KEY_REQUESTED_ACCESS = "requestedMediaAccess"

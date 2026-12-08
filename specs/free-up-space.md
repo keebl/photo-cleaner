@@ -124,7 +124,10 @@ Entry point and free tier
   still use space for up to 30 days (Android empties it). The counters call it "opgeschoond",
   not "vrijgemaakt", and the trash screen explains when the space really comes back.
 - WhatsApp media: deleting a file that WhatsApp still references shows "media not
-  available" in that chat. A one-time note for this is deferred (not built in this round).
+  available" in that chat. Android shows a one-time note after the first discard from a
+  chat app's folder (WhatsApp, Telegram, Signal, Messenger, Viber); the item is still in the
+  in-app trash then, so nothing is lost. iOS needs no note: "Save to Photos" makes a copy, and
+  deleting it from the library leaves the chat's own copy alone.
   WhatsApp's own "Sent" folders contain `.nomedia` and are not in MediaStore: not shown.
 - Folder names are not unique across volumes (SD card and internal can both have
   "Camera"): the filter groups by folder name, so same-named folders are shown as one.

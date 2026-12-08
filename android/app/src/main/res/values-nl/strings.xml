@@ -295,4 +295,7 @@
     <string name="grid_selected_count_size">%1$d van %2$d geselecteerd · %3$s</string>
     <string name="pro_feature_largest">Grootste bestanden eerst, in je hele bibliotheek</string>
     <string name="reason_all">Alles</string>
+    <string name="chat_note_title">Uit een chat-app</string>
+    <string name="chat_note_message">Dit komt uit een chat-app zoals WhatsApp. Zodra het echt is verwijderd, toont de chat er “media niet beschikbaar”. Tot die tijd blijft het %1$d dagen in de prullenbak van PhotoCleaner, waar je het kunt terugzetten.</string>
+    <string name="chat_note_ok">Begrepen</string>
 </resources>
