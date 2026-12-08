@@ -9,7 +9,7 @@ naast elkaar. iOS duurt langer door de Apple-inschrijving, dus start C1 meteen.
 
 ## Wat al klaar is (in de repo)
 
-- [x] Versies opgehoogd: Android `versionName 1.1`, `versionCode 4`; iOS `MARKETING_VERSION 1.1`,
+- [x] Versies opgehoogd: Android `versionName 1.1`, `versionCode 4` (zit in PR 31); iOS `MARKETING_VERSION 1.1`,
       build 1 (iOS is nooit geüpload, dus build 1 kan nog).
 - [x] iOS: uitleg voor lokale-netwerktoegang (`NSLocalNetworkUsageDescription`) toegevoegd. iOS
       vraagt daarom bij het koppelen van een NAS; zonder deze tekst is de vraag leeg en kan

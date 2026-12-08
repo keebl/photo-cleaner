@@ -23,8 +23,8 @@ android {
         minSdk = 30
         // Google Play requires API 36 for new apps and updates since 2026-08-31.
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

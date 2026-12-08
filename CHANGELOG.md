@@ -40,7 +40,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   right, larger top-right select circle, grid count shown.
 - iOS: the local-network permission prompt (shown when linking a NAS) now explains that the
   app only connects to your own NAS.
-- Version 1.1 on both platforms (Android versionCode 4), the first production release.
+- iOS: version 1.1, the same as Android 1.1 (4) from the free-up-space change; the first
+  production release.
 
 ### Fixed
 - iOS: the "Klaar" summary of a day finished earlier no longer reads "0 behouden · 0 weggegooid".
