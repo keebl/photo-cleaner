@@ -50,8 +50,9 @@ tot A2 getest is.
 - [ ] **A5 — Claude: na de merge** `CHANGELOG.md` afsluiten als `[1.1.0] — <datum>`, een git-tag
       `v1.1.0` voorstellen en `STATUS.md` bijwerken.
 
-Advies: geen dependency-updates (PR 20, 21, 28) vóór de release. Die veranderen de build vlak
-voor livegang; merge ze na de release.
+Dependency-updates: PR 12 en 28 zijn op 2026-12-08 gemerged; PR 20 en 21 worden apart
+afgehandeld. Wat vóór B5 op `main` staat, zit in de release, dus B7 (testtelefoon) is ook de
+controle van die updates.
 
 ## B. Android: productie op Google Play
 
@@ -140,6 +141,6 @@ Indienen (Guus):
 ## Na livegang
 
 - [ ] Claude: `STATUS.md` en `CHANGELOG.md` bijwerken met de datum van livegang per platform.
-- [ ] Guus: na een week Android vitals en de App Store-crashes bekijken; daarna de
-      dependency-updates (PR 20, 21, 28) en pas dan nieuwe features.
+- [ ] Guus: na een week Android vitals en de App Store-crashes bekijken; pas dan nieuwe
+      features.
 - [ ] Ieder jaar vóór 31 augustus: `targetSdk` naar het niveau dat Play eist.
