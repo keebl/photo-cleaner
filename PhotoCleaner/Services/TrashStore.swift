@@ -30,15 +30,29 @@ final class TrashStore: ObservableObject {
     let retentionDays = 30
 
     private let fileURL: URL
-    private let calendar = Calendar.current
+    private let defaults: UserDefaults
+    private let calendar: Calendar
+    private let now: () -> Date
     private let totalCleanedKey = "totalCleaned"
     private let totalCleanedBytesKey = "totalCleanedBytes"
-    private let defaults: UserDefaults
 
-    init(fileURL: URL? = nil, defaults: UserDefaults = .standard) {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        self.fileURL = fileURL ?? docs.appendingPathComponent("trash.json")
+    /// The app's own list in Documents/trash.json.
+    nonisolated static var standardFileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("trash.json")
+    }
+
+    /// Tests pass their own file, defaults, calendar and clock; the app uses the defaults.
+    init(
+        fileURL: URL = TrashStore.standardFileURL,
+        defaults: UserDefaults = .standard,
+        calendar: Calendar = .current,
+        now: @escaping () -> Date = { Date() }
+    ) {
+        self.fileURL = fileURL
         self.defaults = defaults
+        self.calendar = calendar
+        self.now = now
         totalCleaned = defaults.integer(forKey: totalCleanedKey)
         totalCleanedBytes = Int64(defaults.integer(forKey: totalCleanedBytesKey))
         load()
@@ -61,12 +75,12 @@ final class TrashStore: ObservableObject {
 
     /// Hele dagen tot definitieve verwijdering (0 = vandaag verlopen).
     func daysLeft(for item: TrashItem) -> Int {
-        let days = calendar.dateComponents([.day], from: Date(), to: expiryDate(for: item)).day ?? 0
+        let days = calendar.dateComponents([.day], from: now(), to: expiryDate(for: item)).day ?? 0
         return max(0, days)
     }
 
     var expiredItems: [TrashItem] {
-        items.filter { expiryDate(for: $0) <= Date() }
+        items.filter { expiryDate(for: $0) <= now() }
     }
 
     // MARK: - Muteren
@@ -74,7 +88,7 @@ final class TrashStore: ObservableObject {
     func mark(_ asset: PhotoAsset, reason: String) {
         guard !contains(asset.id) else { return }
         let size = asset.byteSize > 0 ? asset.byteSize : (sizeLookup?(asset) ?? 0)
-        items.append(TrashItem(id: asset.id, markedDate: Date(), reason: reason, byteSize: size > 0 ? size : nil))
+        items.append(TrashItem(id: asset.id, markedDate: now(), reason: reason, byteSize: size > 0 ? size : nil))
         totalCleaned += 1
         totalCleanedBytes += max(0, size)
         saveCounters()
