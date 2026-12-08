@@ -44,6 +44,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   "cleaned" total moved to Settings (iOS and Android).
 - Grid review: fixed-layout action bar (buttons always present), weggooien left / behouden
   right, larger top-right select circle, grid count shown.
+- iOS: the local-network permission prompt (shown when linking a NAS) now explains that the
+  app only connects to your own NAS.
+- iOS: version 1.1, the same as Android 1.1 (4) from the free-up-space change; the first
+  production release.
 
 ### Fixed
 - iOS: emptying the trash before its photos had loaded (for example on a slow NAS) removed
