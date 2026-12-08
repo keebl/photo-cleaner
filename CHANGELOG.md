@@ -50,6 +50,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   production release.
 
 ### Fixed
+- iOS: emptying the trash before its photos had loaded (for example on a slow NAS) removed
+  them from the trash without deleting them, so they came back in the cleanup views.
 - iOS: the "Klaar" summary of a day finished earlier no longer reads "0 behouden · 0 weggegooid".
 - Android: Google Play no longer hides the app from devices without a portrait screen
   (some tablets, desktops and XR headsets); the app still opens in portrait.

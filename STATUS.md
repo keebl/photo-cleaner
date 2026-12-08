@@ -98,6 +98,9 @@ Last updated: 2026-12-06
    system trash dialog, reminder timing, video playback.
 7. Done 2026-12-01: `swiftformat PhotoCleaner` applied as its own change (PR 23, squash-merged;
    lint 0/33, 11 iOS tests and CI green). The format hook can be relied on now.
+8. Done 2026-12-06 (PR pending review): iOS unit tests for `TrashStore`, `KeepStore` and the
+   trash's permanent delete (`PhotoCleanerTests/TrashAndKeepTests.swift`, parity with Android);
+   fixed "Leeg" before the trash had loaded forgetting items without deleting them.
 
 ## Blocked / open questions
 - README's architecture section names `NASFolderSource`, but the code implements `SMBSource`.
@@ -111,7 +114,8 @@ Last updated: 2026-12-06
 
 ## Risks
 1. Technical — data loss: the app deletes the user's own photos (NAS items permanently).
-   iOS has no automated tests yet; a bug in the trash or duplicate logic deletes the wrong
+   iOS covers duplicates, the trash, keep list and permanent delete with unit tests
+   (2026-12-06) but has no UI tests; a bug in the trash or duplicate logic deletes the wrong
    files. Android has unit and instrumented tests, but the NAS path is tested against a
    local Samba server only, not a real NAS.
 2. Product — release blocked on accounts: Apple Developer is not enrolled (no TestFlight
