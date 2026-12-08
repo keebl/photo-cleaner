@@ -44,10 +44,8 @@ tot A2 getest is.
       Geef de uitkomst door; Claude zet hem in `STATUS.md` en past pas dan, als het klopt,
       de store-tekst aan.
 - [x] **A4 — PR 31 gemerged** op 2026-12-08 (CI groen).
-- [ ] **A3 — PR 30 mergen** (iOS-tests + fix: "Leeg" vóór het laden liet items verdwijnen
-      zonder ze te verwijderen). Guus gaf akkoord op 2026-12-08; `main` is erin gemerged,
-      Claude merget zodra CI groen is. Raakt alleen iOS, dus de Android-build (B5) hoeft er
-      niet op te wachten.
+- [x] **A3 — PR 30 gemerged** op 2026-12-08 (iOS-tests + fix: "Leeg" vóór het laden liet
+      items verdwijnen zonder ze te verwijderen; CI groen).
 - [ ] **A5 — Claude: na de merge** `CHANGELOG.md` afsluiten als `[1.1.0] — <datum>`, een git-tag
       `v1.1.0` voorstellen en `STATUS.md` bijwerken.
 
