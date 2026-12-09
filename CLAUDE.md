@@ -50,6 +50,11 @@ in `android/` (`specs/android-app.md`, ADR-0005).
 - Screenshot (UI check): `adb exec-out screencap -p > /tmp/android-shot.png`
 - Release bundle: `./gradlew :app:lintRelease :app:bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`
   (signed only when the git-ignored `android/keystore.properties` exists; see `keystore.properties.example`)
+- Upload to Play internal (Guus, in Terminal; builds the signed bundle first): `cd /Users/guus/Claude/Projects/photo-cleaner/android && fastlane internal`
+  (workbench template `templates/fastlane/android`; key `~/keys/play-service-account.json` or
+  `PLAY_SERVICE_ACCOUNT_JSON`, never read by Claude; Claude never runs this lane). Promote the
+  internal release to "Alpha" or production in the Console.
+- Check the Play key (Guus; in Claude's sandbox it only shows the refusal): `cd /Users/guus/Claude/Projects/photo-cleaner/android && FASTLANE_SKIP_UPDATE_CHECK=1 fastlane validate`
 - Test the R8-minified code on a device: `./gradlew :app:assembleMinifiedCheck` and install
   `app/build/outputs/apk/minifiedCheck/app-minifiedCheck.apk` (debug-signed, never uploaded)
 - Inspect a bundle: `java -jar bundletool.jar dump manifest --bundle app/build/outputs/bundle/release/app-release.aab`
