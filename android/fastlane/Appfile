@@ -1,0 +1,5 @@
+# fastlane Appfile for Google Play uploads (workbench template templates/fastlane/android/,
+# spec specs/play-upload.md). The service-account key lives outside every repository; this
+# is the only place its path is named. Claude's sandbox refuses to read it (by design).
+json_key_file(ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON", File.expand_path("~/keys/play-service-account.json")))
+package_name("com.guus.photocleaner")

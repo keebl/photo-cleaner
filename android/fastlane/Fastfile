@@ -1,0 +1,100 @@
+# fastlane lanes for Google Play uploads (workbench template templates/fastlane/android/,
+# spec specs/play-upload.md). Guus runs `fastlane internal` in his own Terminal (a /guus-step block): it builds
+# the signed bundle and uploads it. Claude runs only `fastlane validate`, which inside the
+# sandbox stops at the one-line "cannot read the key" error.
+
+# --- Project values: filled in when the project adopts the template ---
+PACKAGE_NAME = "com.guus.photocleaner"
+# Gradle tasks that lint and build the signed release bundle.
+GRADLE_TASKS = ":app:lintRelease :app:bundleRelease"
+# Gradle file (relative to android/) that holds versionCode.
+GRADLE_FILE = "app/build.gradle.kts"
+# "draft" while the app has never been published on Play (Google refuses "completed"
+# then; roll out in the Console), "completed" afterwards.
+RELEASE_STATUS = "completed"
+# JDK used when JAVA_HOME is unset (Homebrew's openjdk@17 is keg-only, handbook 80).
+JAVA_HOME_DEFAULT = "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+# --- End of project values ---
+
+opt_out_usage
+skip_docs
+default_platform(:android)
+
+ANDROID_DIR = File.expand_path("..", __dir__)
+KEY_VARIABLE = "PLAY_SERVICE_ACCOUNT_JSON"
+
+# The key path comes from the Appfile; the key's content is never read here, only checked.
+def key_path
+  CredentialsManager::AppfileConfig.try_fetch_value(:json_key_file).to_s
+rescue StandardError
+  ""
+end
+
+def require_readable_key!
+  path = key_path
+  readable = begin
+    !path.empty? && File.file?(path) && File.open(path) { true }
+  rescue SystemCallError
+    false
+  end
+  return path if readable
+  UI.user_error!("Cannot read the Play service-account key at '#{path}' (#{KEY_VARIABLE}). Expected inside Claude's sandbox; Guus runs this lane in his Terminal.")
+end
+
+def require_keystore_properties!
+  return if File.exist?(File.join(ANDROID_DIR, "keystore.properties"))
+  UI.user_error!("No android/keystore.properties: bundleRelease would build an unsigned bundle, which Play rejects.")
+end
+
+def local_version_code
+  text = File.read(File.join(ANDROID_DIR, GRADLE_FILE)).gsub(%r{//[^\n]*|/\*.*?\*/}m, "")
+  match = text.match(/versionCode\s*=?\s*(\d+)/)
+  UI.user_error!("No versionCode found in #{GRADLE_FILE}.") unless match
+  match[1].to_i
+end
+
+# Play refuses a versionCode that is not higher than every earlier upload on any track;
+# this checks the internal track, where every upload of this lane goes.
+def require_higher_version_code!(local)
+  begin
+    codes = google_play_track_version_codes(track: "internal", package_name: PACKAGE_NAME)
+  rescue StandardError => e
+    UI.user_error!("Play did not answer for #{PACKAGE_NAME}: #{e.message}. Was the first bundle uploaded by hand, and does the service account have release rights for this app (Play Console, Users and permissions)?")
+  end
+  highest = Array(codes).map(&:to_i).max || 0
+  return if local > highest
+  UI.user_error!("versionCode #{local} in #{GRADLE_FILE} is not higher than #{highest} on the internal track: bump it first.")
+end
+
+platform :android do
+  desc "Lint, build the signed release bundle and upload it to the internal track (Guus)"
+  lane :internal do
+    require_readable_key!
+    require_keystore_properties!
+    version_code = local_version_code
+    require_higher_version_code!(version_code)
+
+    ENV["JAVA_HOME"] = JAVA_HOME_DEFAULT if ENV["JAVA_HOME"].to_s.empty?
+    gradle(tasks: GRADLE_TASKS.split, project_dir: ANDROID_DIR)
+    aab = lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH]
+    UI.user_error!("Gradle produced no .aab; check GRADLE_TASKS.") unless aab
+
+    upload_to_play_store(
+      package_name: PACKAGE_NAME,
+      track: "internal",
+      aab: aab,
+      release_status: RELEASE_STATUS,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true
+    )
+    UI.success("versionCode #{version_code} is on the internal track (#{RELEASE_STATUS}): Play Console > #{PACKAGE_NAME} > Test and release > Internal testing")
+  end
+
+  desc "Check that Google accepts the service-account key"
+  lane :validate do
+    validate_play_store_json_key(json_key: require_readable_key!)
+  end
+end

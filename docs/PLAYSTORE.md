@@ -190,6 +190,20 @@ When internal testing is clean: Test and release → **Production** → create r
 the tested bundle (or upload it again), choose countries, roll out. First review can take
 several days for new organisation accounts.
 
+## Uploads with fastlane (from 1.1 (4) on)
+`android/fastlane/` holds the workbench template (`_workbench/templates/fastlane/android`,
+spec `specs/play-upload.md` there). Guus runs `fastlane internal` in his own Terminal: it
+checks the key, `keystore.properties` and the versionCode, runs `lintRelease` and
+`bundleRelease`, and uploads the bundle to the internal track (status `completed`). It
+changes no listing text, image or release notes. Then promote that release to closed test
+"Alpha" or production in the Console and add the release notes there.
+
+One-time setup (Guus): the service account already exists for PuzzleHint (key in
+`~/keys/play-service-account.json`). Give it rights on PhotoCleaner: Play Console → Users
+and permissions → the service account → App permissions → add PhotoCleaner with "Release
+apps to testing tracks" (and "Release to production" if production uploads should go this
+way too). Then run `fastlane validate` once.
+
 ## After release
 - Bump `versionCode` (and `versionName`) for every update; keep `targetSdk` at Play's
   required level (check developer.android.com/google/play/requirements/target-sdk each

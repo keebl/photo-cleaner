@@ -36,6 +36,11 @@ simphotos2/
 *.keystore
 *.jks
 android/keystore.properties
+# fastlane generated files (templates/fastlane/android/gitignore.txt)
+android/fastlane/report.xml
+android/fastlane/README.md
+android/fastlane/Preferences.plist
+android/fastlane/test_output/
 *.mobileprovision
 tokens.json
 

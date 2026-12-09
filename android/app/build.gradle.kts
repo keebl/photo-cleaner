@@ -7,10 +7,17 @@ plugins {
 }
 
 // Upload key for Play, from the git-ignored android/keystore.properties (see the .example
-// file). Without it, bundleRelease produces an unsigned bundle.
+// file). Without it, bundleRelease produces an unsigned bundle. An unreadable file (Claude's
+// sandbox denies it) counts as missing, so debug builds still run there.
 val uploadKey = Properties().apply {
     val file = rootProject.file("keystore.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
+    if (file.canRead()) {
+        try {
+            file.inputStream().use { load(it) }
+        } catch (e: java.io.IOException) {
+            clear()
+        }
+    }
 }
 
 android {
